@@ -130,9 +130,25 @@ ajax.post(
 );
 
 var storage = multer.memoryStorage();
-var upload = multer({ storage: storage });
+// Data files are master tables (musicdb.xml etc.), a few MB at most; the cap
+// keeps an oversized upload from exhausting memory.
+var upload = multer({ storage: storage, limits: { fileSize: 64 * 1024 * 1024, files: 1 } });
+
+// Plugin data files feed every player's game data, so only admins may change them.
+const requireAdmin = (req: Request, res: any, next: any) => {
+  if (!req.session.user || !req.session.user.admin) {
+    res.sendStatus(403);
+    return;
+  }
+  next();
+};
+
 // File upload
-ajax.post('/upload/:path', upload.single('upload'), async (req, res) => {
+ajax.post('/upload/:path', requireAdmin, upload.single('upload'), async (req, res) => {
+  if (!req.file) {
+    res.sendStatus(400);
+    return;
+  }
   if (!req.headers.referer) {
     res.sendStatus(400);
     return;
@@ -162,7 +178,7 @@ ajax.post('/upload/:path', upload.single('upload'), async (req, res) => {
   }
 });
 
-ajax.delete('/upload/:path', upload.single('upload'), async (req, res) => {
+ajax.delete('/upload/:path', requireAdmin, async (req, res) => {
   if (!req.headers.referer) {
     res.sendStatus(400);
     return;

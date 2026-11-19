@@ -237,6 +237,15 @@ export const EamuseMiddleware: RequestHandler = async (req, res, next) => {
   });
 };
 
+// Games only understand IPv4. An IPv4-mapped address ("::ffff:1.2.3.4", what
+// a dual-stack listener reports for IPv4 clients) is the real client IPv4;
+// any other IPv6 address (incl. "::1") is presented as loopback.
+function gameIp(ip: string | undefined): string | undefined {
+  if (!ip || !ip.includes(':')) return ip;
+  const mapped = ip.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i);
+  return mapped ? mapped[1] : '127.0.0.1';
+}
+
 export const EamuseRoute = (router: EamuseRootRouter): RequestHandler => {
   // UpdateCabinetLastSeen is a synchronous SQLite write executed on every
   // request from every cabinet (keepalives, facility polls, score saves...).
@@ -259,7 +268,7 @@ export const EamuseRoute = (router: EamuseRootRouter): RequestHandler => {
     const data = get(body.data, `call.${body.module}`);
     const forwardedFor = forwardedHeader(req, 'x-forwarded-for');
     const clientIp = forwardedFor || req.ip;
-    const cleanIp = clientIp && clientIp.includes(':') ? '127.0.0.1' : clientIp;
+    const cleanIp = gameIp(clientIp);
 
     const info: EamuseInfo = { 
       gameCode, 
@@ -269,6 +278,14 @@ export const EamuseRoute = (router: EamuseRootRouter): RequestHandler => {
       pcbid: body.pcbid,
       ip: cleanIp,
     };
+
+    // With PCBID auth on, a request must name a registered cabinet; leaving
+    // the PCBID out must not skip the check.
+    if (CONFIG.require_pcbid_auth && !body.pcbid) {
+      Logger.warn(`Rejected connection without PCBID (Game: ${gameCode}, ${body.module}.${body.method})`);
+      res.sendStatus(403);
+      return;
+    }
 
     if (body.pcbid) {
       const cabinet = await GetCabinetByPCBID(body.pcbid);
@@ -281,10 +298,10 @@ export const EamuseRoute = (router: EamuseRootRouter): RequestHandler => {
       }
       if (cabinet) {
         const now = Date.now();
-        const lastWrite = lastSeenWriteAt.get(body.pcbid) || 0;
+        const lastWrite = lastSeenWriteAt.get(cabinet.pcbid) || 0;
         if (now - lastWrite >= CABINET_LAST_SEEN_INTERVAL_MS) {
-          lastSeenWriteAt.set(body.pcbid, now);
-          UpdateCabinetLastSeen(body.pcbid);
+          lastSeenWriteAt.set(cabinet.pcbid, now);
+          UpdateCabinetLastSeen(cabinet.pcbid);
         }
       }
     }
@@ -293,7 +310,7 @@ export const EamuseRoute = (router: EamuseRootRouter): RequestHandler => {
     if (body.module == 'facility' && body.method == 'get') {
       const forwardedFor = forwardedHeader(req, 'x-forwarded-for');
       const clientIp = forwardedFor || req.ip;
-      (info as any).ip = clientIp && clientIp.includes(':') ? '127.0.0.1' : clientIp;
+      (info as any).ip = gameIp(clientIp);
     }
 
     // HACK: give services host

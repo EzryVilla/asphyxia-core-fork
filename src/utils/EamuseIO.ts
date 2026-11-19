@@ -738,7 +738,13 @@ export async function GetAllCabinets(): Promise<any[]> {
 
 export async function GetCabinetByPCBID(pcbid: string): Promise<any | null> {
   try {
-    return await CoreDB.findOneAsync<any>({ __s: 'cabinet', pcbid });
+    const exact = await CoreDB.findOneAsync<any>({ __s: 'cabinet', pcbid });
+    if (exact) return exact;
+    // PCBIDs are issued uppercase (CreateCabinet); tolerate a lowercase or
+    // padded copy in the cabinet's ea3-config instead of rejecting it (403).
+    const normalized = String(pcbid || '').trim().toUpperCase();
+    if (!normalized || normalized === pcbid) return null;
+    return await CoreDB.findOneAsync<any>({ __s: 'cabinet', pcbid: normalized });
   } catch (err) {
     Logger.error(err);
     return null;

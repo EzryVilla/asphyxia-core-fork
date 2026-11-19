@@ -18,8 +18,14 @@ fun.get('/ping', async (req, res) => {
   res.json('pong');
 });
 
-fun.get('/shutdown', async (req, res) => {
-  process.exit(0);
+// POST + admin only: a GET could be triggered by any logged-in player (or by
+// a link an admin follows, since lax cookies ride along on top-level GETs).
+fun.post('/shutdown', async (req, res) => {
+  if (!req.session.user?.admin) {
+    return res.sendStatus(403);
+  }
+  res.once('finish', () => process.exit(0));
+  res.sendStatus(200);
 });
 
 fun.get('/backup-savedata', async (req, res) => {
