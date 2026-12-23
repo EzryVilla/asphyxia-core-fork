@@ -32,6 +32,11 @@ export const ADMIN_ONLY_PAGES = [
   'more plugin settings',
 ];
 
+export function getUserHomeUrl(): string {
+  const first = ROOT_CONTAINER.Plugins[0];
+  return first ? `/plugin/${first.Identifier}/my-profile` : '/about';
+}
+
 export async function userOwnsProfile(req: Request, refid: string): Promise<boolean> {
   if (!req.session.user) return false;
   const cardNumber = req.session.user.cardNumber;

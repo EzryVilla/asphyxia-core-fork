@@ -9,6 +9,7 @@ import {
   GetCabinetsByUser,
 } from '../../utils/EamuseIO';
 import { wrap } from '../shared/middleware';
+import { getUserHomeUrl } from '../shared/helpers';
 import { CONFIG } from '../../utils/ArgConfig';
 import { Logger } from '../../utils/Logger';
 
@@ -138,7 +139,7 @@ discordRouter.get(
 
       const existingUserLinked = await FindUserByDiscordId(discordId);
       if (existingUserLinked && existingUserLinked.username !== req.session.user.username) {
-        req.flash('formWarn', 'This Discord account is already linked to another RyuNET account.');
+        req.flash('formWarn', 'This Discord account is already linked to another eamuse mx account.');
         return res.redirect('/account');
       }
 
@@ -167,10 +168,10 @@ discordRouter.get(
         cardNumber: user.cardNumber,
         admin: user.admin || false,
       };
-      return res.redirect(user.admin ? '/' : '/about');
+      return res.redirect(user.admin ? '/' : getUserHomeUrl());
     } else {
       // Auto-register
-      // Sanitize the Discord username to comply with RyuNET username rules:
+      // Sanitize the Discord username to comply with eamuse mx username rules:
       // Only letters, numbers, underscores, hyphens, dots, @. No #, spaces, etc.
       const sanitized = discordUsername
         .replace(/[^\w\-.@]/g, '_') // Replace invalid chars with underscore
@@ -207,7 +208,7 @@ discordRouter.get(
         admin: false,
       };
       Logger.info(`New user registered via Discord: ${desiredUsername} (Discord: ${discordUsername})`);
-      return res.redirect('/about');
+      return res.redirect(getUserHomeUrl());
     }
   })
 );

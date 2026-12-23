@@ -34,7 +34,7 @@ block content
               .cards-container(style="display: flex; flex-wrap: wrap; gap: 2rem; justify-content: center;")
                 each card, index in profileCards
                   .ecard.box.is-paddingless(geopattern=card.cid style="position: relative; margin: 0;")
-                      .ecard-brand RyuNET
+                      .ecard-brand eamuse mx
                       .ecard-print
                         .desc Card Number
                         .print #{card.print.replace(/[^a-z0-9]+/gi, '').replace(/(.{4})/g, '$1 ')}

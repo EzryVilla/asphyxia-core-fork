@@ -17,13 +17,13 @@ export async function handleBest50Command(interaction: any) {
   // Resolve username -> refid via the card link (same as web UI)
   const refid = await getRefidForUsername(username);
   if (!refid) {
-    return interaction.editReply(`❌ User **${username}** not found in RyuNET, or has no linked card.`);
+    return interaction.editReply(`❌ User **${username}** not found in eamuse mx, or has no linked card.`);
   }
 
   // FindProfile returns a single object or null/false
   const profile = await FindProfile(refid);
   if (!profile) {
-    return interaction.editReply(`❌ No RyuNET profile found for **${username}**.`);
+    return interaction.editReply(`❌ No eamuse mx profile found for **${username}**.`);
   }
 
   // Only respond if the player has SDVX data

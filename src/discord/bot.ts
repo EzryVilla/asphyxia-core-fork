@@ -21,18 +21,18 @@ const commands = [
     .setDescription('Show recent SDVX score for a user')
     .addStringOption(option =>
       option.setName('user')
-        .setDescription('RyuNET username')
+        .setDescription('eamuse mx username')
         .setRequired(true)),
   new SlashCommandBuilder()
     .setName('b50')
     .setDescription('Show top 50 SDVX scores (B50) for a user')
     .addStringOption(option =>
       option.setName('user')
-        .setDescription('RyuNET username')
+        .setDescription('eamuse mx username')
         .setRequired(true)),
   new SlashCommandBuilder()
     .setName('resetpassword')
-    .setDescription('Reset your RyuNET account password')
+    .setDescription('Reset your eamuse mx account password')
     .addStringOption(option =>
       option.setName('new_password')
         .setDescription('Optional new password (min 4 characters). If omitted, a temporary one is generated.')

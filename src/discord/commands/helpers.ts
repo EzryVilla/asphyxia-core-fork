@@ -15,7 +15,7 @@ function refidCacheSet(username: string, refid: string) {
 }
 
 /**
- * Resolves a RyuNET username (case-insensitive) to a refid.
+ * Resolves a eamuse mx username (case-insensitive) to a refid.
  * Flow: username -> user.cardNumber -> card.__refid
  */
 export async function getRefidForUsername(username: string): Promise<string | null> {

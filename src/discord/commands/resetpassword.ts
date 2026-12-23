@@ -23,8 +23,8 @@ export async function handleResetPasswordCommand(interaction: any) {
 
   if (!user) {
     return interaction.editReply(
-      '❌ No RyuNET account is linked to your Discord account.\n\n' +
-      'To link your account, log in to the RyuNET WebUI, go to **Account** (`/account`), and click **Link Discord**.'
+      '❌ No eamuse mx account is linked to your Discord account.\n\n' +
+      'To link your account, log in to the eamuse mx WebUI, go to **Account** (`/account`), and click **Link Discord**.'
     );
   }
 
@@ -50,12 +50,12 @@ export async function handleResetPasswordCommand(interaction: any) {
 
     if (customPassword) {
       return interaction.editReply(
-        `✅ Password successfully updated for RyuNET account **${user.username}**!\n\n` +
+        `✅ Password successfully updated for eamuse mx account **${user.username}**!\n\n` +
         `You can now log in at the WebUI using your username and new password.`
       );
     } else {
       return interaction.editReply(
-        `✅ Password successfully reset for RyuNET account **${user.username}**!\n\n` +
+        `✅ Password successfully reset for eamuse mx account **${user.username}**!\n\n` +
         `Your new temporary password is:\n\`\`\`\n${newPassword}\n\`\`\`\n` +
         `Please log in to the WebUI and change your password in **Account Settings** (\`/account\`).`
       );

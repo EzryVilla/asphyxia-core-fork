@@ -101,7 +101,7 @@ export const AogGetMiddleware: RequestHandler = (req, res, next) => {
       // Only respond with VFG ok for non-browser (game) health checks
       if (isBrowser) return next();
       res.set('Content-Type', 'text/plain; charset=utf-8');
-      res.send(`VFG local server ok via RyuNET\n`);
+      res.send(`VFG local server ok via eamuse mx\n`);
       return;
     }
     if (url.startsWith('/core/keepalive')) {

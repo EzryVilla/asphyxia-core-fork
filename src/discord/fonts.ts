@@ -7,7 +7,7 @@ import { Logger } from '../utils/Logger';
 // Family alias we register any system CJK font under. Kept first in the
 // renderer's font stack so Japanese titles / symbols render on Linux/ARM,
 // where Windows-only fonts (Meiryo, Yu Gothic) don't exist.
-export const CJK_FONT_FAMILY = 'RyuNET CJK';
+export const CJK_FONT_FAMILY = 'eamuse mx CJK';
 
 // Well-known locations (Debian/Ubuntu fonts-noto-cjk, source-han, wqy...).
 const KNOWN_FONT_PATHS: string[] = [

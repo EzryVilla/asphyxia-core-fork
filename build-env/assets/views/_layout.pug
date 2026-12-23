@@ -8,7 +8,7 @@ mixin li_menu_item(icon, label, link)
 
 mixin li_plugin(icon, label, link, pages)
   li(class=(plugin == link) ? 'is-active' : '')
-    a.has-icon.has-dropdown-icon(class=(plugin == link) ? 'is-active' : '' href='/plugin/' + link)
+    a.has-icon.has-dropdown-icon(class=(plugin == link) ? 'is-active' : '' href=(admin ? '/plugin/' + link : '/plugin/' + link + '/my-profile'))
       span.icon
         i.mdi(class='mdi-'+icon)
       span.menu-item-label.expandable #{label}
@@ -19,9 +19,9 @@ mixin li_plugin(icon, label, link, pages)
           i.mdi.mdi-minus
     ul
       li
-        a(href=`/plugin/${link}` class=(((plugin == link) && (subidentifier == 'overview')) ? 'is-active' : ''))
-          span Overview
         if admin
+          a(href=`/plugin/${link}` class=(((plugin == link) && (subidentifier == 'overview')) ? 'is-active' : ''))
+            span Overview
           a(href=`/plugin/${link}/profiles` class=(((plugin == link) && (subidentifier == 'profiles')) ? 'is-active' : ''))
             span Profiles
         else
@@ -35,7 +35,7 @@ html.has-aside-left.has-aside-mobile-transition.has-navbar-fixed-top.has-aside-e
     meta(charset="utf-8")
     meta(http-equiv="X-UA-Compatible", content="ie=edge")
     meta(name="viewport", content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0")
-    title RyuNET - #{title}
+    title eamuse mx - #{title}
       if subtitle
         |
         | &gt; #{subtitle}
@@ -72,7 +72,7 @@ html.has-aside-left.has-aside-mobile-transition.has-navbar-fixed-top.has-aside-e
           .navbar-item
             .image.is-24x24.logo
               img(src="/static/img/logo.png")
-            span RyuNET
+            span eamuse mx
         .navbar-brand.is-right
           a.navbar-item.is-hidden-desktop.jb-navbar-menu-toggle(data-target="navbar-menu")
             span.icon
@@ -95,54 +95,41 @@ html.has-aside-left.has-aside-mobile-transition.has-navbar-fixed-top.has-aside-e
                   a.navbar-item(href="/account")
                     span.icon
                       i.mdi.mdi-account-cog
-                    span Account Settings
+                    span Cuenta
                   hr.navbar-divider
                   a.navbar-item(href="/logout")
                     span.icon
                       i.mdi.mdi-logout
-                    span Logout
+                    span Cerrar sesión
                 else
                   a.navbar-item(href="/")
                     span.icon
                       i.mdi.mdi-login
-                    span Login
+                    span Iniciar sesión
       aside.aside.is-placed-left.is-expanded(data-simplebar)
         .aside-tools
           .aside-tools-label
             span Home
         .menu.is-menu-main
-          p.menu-label Panel
-          ul.menu-list
-            if admin
+          if admin
+            p.menu-label Panel
+            ul.menu-list
               +li_menu_item("desktop-mac", "Dashboard", "/")
-            
-            +li_menu_item("help-circle", "About", "/about")
-            
-            if admin
+              +li_menu_item("help-circle", "About", "/about")
               +li_menu_item("account-circle", "Profiles", "/profiles")
-            else if user
-              +li_menu_item("account-circle", "Profile", "/my-profile")
-            
-            +li_menu_item("trophy", "Leaderboard", "/leaderboard?game=sdvx")
-            
-            li
-              a.has-icon(style="opacity: 0.6; cursor: not-allowed;" title="Coming Soon")
-                span.icon
-                  i.mdi.mdi-account-group
-                span.menu-item-label Team
-                span.tag.is-small.is-warning(style="margin-left:auto; font-weight:bold; border-radius:4px; padding:0 6px;") Soon...
-            
-            if admin
+              +li_menu_item("trophy", "Leaderboard", "/leaderboard?game=sdvx")
+              li
+                a.has-icon(style="opacity: 0.6; cursor: not-allowed;" title="Coming Soon")
+                  span.icon
+                    i.mdi.mdi-account-group
+                  span.menu-item-label Team
+                  span.tag.is-small.is-warning(style="margin-left:auto; font-weight:bold; border-radius:4px; padding:0 6px;") Soon...
               +li_menu_item("database", "Data Management", "/data")
-            
-            if user
               +li_menu_item("account-cog", "Account", "/account")
               +li_menu_item("credit-card-outline", "Cards", "/cards")
               +li_menu_item("gamepad-variant", "Cabinets", "/cabinets")
-            
-            if admin
               +li_menu_item("account-group", "Users", "/users")
-          if user
+          if admin
             p.menu-label Games
             ul.menu-list
               each plugin in plugins
@@ -154,22 +141,38 @@ html.has-aside-left.has-aside-mobile-transition.has-navbar-fixed-top.has-aside-e
                   var isNumeric = /[0-9]/.test(char);
                   var icon = isAlpha ? `alpha-${char}-circle` : (isNumeric ? `numeric-${char}-circle` : 'record-circle');
                 +li_plugin(icon, label, link, plugin.pages)
+          else if user
+            ul.menu-list
+              each pItem in plugins
+                - var pLink = pItem.id;
+                li
+                  a.has-icon(href=`/plugin/${pLink}/my-profile` class=(((plugin == pLink) && (subidentifier == 'profiles')) ? 'is-active' : ''))
+                    span.icon
+                      i.mdi.mdi-account-circle
+                    span.menu-item-label Perfil
+                each page in pItem.pages
+                  li
+                    a.has-icon(href=`/plugin/${pLink}/${page.link}` class=(((plugin == pLink) && (subidentifier == page.link)) ? 'is-active' : ''))
+                      span.icon
+                        i.mdi.mdi-fire
+                      span.menu-item-label #{page.name === 'Flare Rankings' ? 'Ranking Flare' : page.name}
       .content#main-content(data-simplebar)
-        section.hero.is-hero-bar
-          .hero-body
-            p.title #{title}
-              if subtitle
-                span.subtitle
-                  |
-                  span.is-size-6.has-text-grey-light &gt;
-                  |
-                  span.has-text-grey #{subtitle}
-              if subsubtitle
-                span.subtitle
-                  |
-                  span.is-size-6.has-text-grey-light &gt;
-                  |
-                  span.has-text-grey #{subsubtitle}
+        if admin
+          section.hero.is-hero-bar
+            .hero-body
+              p.title #{title}
+                if subtitle
+                  span.subtitle
+                    |
+                    span.is-size-6.has-text-grey-light &gt;
+                    |
+                    span.has-text-grey #{subtitle}
+                if subsubtitle
+                  span.subtitle
+                    |
+                    span.is-size-6.has-text-grey-light &gt;
+                    |
+                    span.has-text-grey #{subsubtitle}
 
         block content
 

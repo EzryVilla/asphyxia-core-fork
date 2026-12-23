@@ -33,7 +33,7 @@ block content
                     button.button.is-small.is-light.ml-2(onclick=`copyToClipboard('${config.ea_service_url}', this)` data-tooltip="Copy URL")
                       span.icon.is-small
                         i.mdi.mdi-content-copy
-              p A Cabinet represents an arcade machine or game client. To play online with RyuNET, your game client must send a PCBID that is registered here.
+              p A Cabinet represents an arcade machine or game client. To play online with eamuse mx, your game client must send a PCBID that is registered here.
               if cabinetCount < 10 || admin
                 form(method="post" action="/cabinets/new")
                   .field.has-addons
@@ -80,11 +80,10 @@ block content
                           td
                             span.tag.is-light #{cab.username}
                         td
-                          if cab.lastSeen === 0
+                          if !cab.lastSeen || cab.lastSeen === 0
                             span.has-text-grey Never
                           else
-                            - var date = new Date(cab.lastSeen)
-                            | #{date.toLocaleString()}
+                            span.local-datetime(data-ts=cab.lastSeen) #{new Date(cab.lastSeen).toISOString()}
                         td
                           .buttons
                             button.button.is-small.is-warning.is-light(onclick=`renameCabinet("${cab.pcbid}", "${cab.name}")` data-tooltip="Rename")
@@ -101,6 +100,13 @@ block content
       input#rename-name(type="hidden" name="name")
 
     script.
+      document.querySelectorAll('.local-datetime').forEach((el) => {
+        const ts = Number(el.getAttribute('data-ts'));
+        if (ts > 0) {
+          el.textContent = new Date(ts).toLocaleString();
+        }
+      });
+
       function renameCabinet(pcbid, currentName) {
         const newName = prompt("Enter new name for the cabinet:", currentName);
         if (newName && newName.trim() !== "" && newName !== currentName) {

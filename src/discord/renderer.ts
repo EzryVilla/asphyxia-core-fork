@@ -8,10 +8,10 @@ import { registerDiscordFonts, CJK_FONT_FAMILY } from './fonts';
 // on Linux/ARM — Windows fonts (Meiryo/Yu Gothic) don't exist there.
 registerDiscordFonts();
 
-// Font stack: RyuNET CJK first (auto-registered), then Windows/fallback fonts.
+// Font stack: eamuse mx CJK first (auto-registered), then Windows/fallback fonts.
 const FONT_FAMILY = `"${CJK_FONT_FAMILY}", "Outfit", "Noto Sans CJK JP", "Noto Sans JP", "Segoe UI", "Meiryo", "Yu Gothic", "MS PGothic", sans-serif`;
 
-// Colors from RyuNET modern.css and score_modal.css
+// Colors from eamuse mx modern.css and score_modal.css
 const COLORS = {
   bg0: '#050712',
   bg1: '#0b1220',
@@ -159,17 +159,17 @@ export async function renderRecentScore(play: any, profile: any): Promise<Buffer
   ctx.font = `700 12px ${FONT_FAMILY}`;
   ctx.fillText(profile.name, jX + jSize + 16 + 58, jY + 70);
 
-  // RyuNET Watermark in header
+  // eamuse mx Watermark in header
   ctx.fillStyle = 'rgba(255,255,255,0.2)';
   ctx.font = `600 12px ${FONT_FAMILY}`;
   ctx.textAlign = 'right';
-  ctx.fillText('RyuNET', width - 24, 40);
+  ctx.fillText('eamuse mx', width - 24, 40);
   ctx.textAlign = 'left';
 
   try {
     const logoImg = await loadImage(path.join(ASSETS_PATH, 'static', 'img', 'logo.png'));
     // Draw the logo centered below the text
-    // "RyuNET" text is right-aligned at width - 24, ending around width - 24, width is ~45px.
+    // "eamuse mx" text is right-aligned at width - 24, ending around width - 24, width is ~45px.
     // Let's place it at x = width - 65, y = 48, size 40x40
     ctx.drawImage(logoImg, width - 65, 48, 40, 40);
   } catch(e) {}
@@ -297,7 +297,7 @@ export async function renderB50(plays: any[], profile: any, volforce: number): P
   ctx.fillStyle = COLORS.muted;
   ctx.font = `600 14px ${FONT_FAMILY}`;
   ctx.textAlign = 'right';
-  ctx.fillText('RyuNET', width - 30, 50);
+  ctx.fillText('eamuse mx', width - 30, 50);
   ctx.textAlign = 'left';
 
   try {

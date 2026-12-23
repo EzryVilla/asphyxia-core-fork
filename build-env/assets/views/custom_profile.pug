@@ -1,17 +1,28 @@
 extends _layout.pug
 
 block content
+  -
+    const tabLabels = {
+      'Details': 'Detalles',
+      'Music Data': 'Canciones',
+      'Flare Data': 'Flare Skill',
+      'Course Data': 'Cursos (Dan)',
+      'League Data': 'Liga',
+      'Rivals': 'Rivales',
+      'Settings': 'Ajustes'
+    };
   section.section.is-main-section
     if tabs.length > 1
       .tabs.is-toggle.is-paddingless
         ul.is-marginless
           each tab in tabs
+            - const tabLabel = tabLabels[tab.name] || tab.name;
             if (subsubidentifier == tab.link)
               li.is-active
-                a(href=`/plugin/${plugin}/profile?refid=${refid}&page=${tab.link}`) #{tab.name}
+                a(href=`/plugin/${plugin}/profile?refid=${refid}&page=${tab.link}`) #{tabLabel}
             else
               li
-                a(href=`/plugin/${plugin}/profile?refid=${refid}&page=${tab.link}`) #{tab.name}
+                a(href=`/plugin/${plugin}/profile?refid=${refid}&page=${tab.link}`) #{tabLabel}
     | !{content}
 
 block scripts

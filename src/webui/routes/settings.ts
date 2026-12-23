@@ -27,7 +27,7 @@ import {
 } from '../../utils/EamuseIO';
 import { ROOT_CONTAINER } from '../../eamuse/index';
 import { wrap, adminMiddleware } from '../shared/middleware';
-import { data, ConfigData, DataFileCheck, validate } from '../shared/helpers';
+import { data, ConfigData, DataFileCheck, validate, getUserHomeUrl } from '../shared/helpers';
 import { VERSION } from '../../utils/Consts';
 import { Converter } from 'showdown';
 import { Logger } from '../../utils/Logger';
@@ -49,7 +49,7 @@ settingsRouter.get(
   '/',
   wrap(async (req, res) => {
     if (!req.session.user?.admin) {
-      return res.redirect('/about');
+      return res.redirect(getUserHomeUrl());
     }
 
     const memory = `${(process.memoryUsage().rss / 1048576).toFixed(2)}MB`;

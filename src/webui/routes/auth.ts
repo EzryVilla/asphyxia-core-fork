@@ -11,6 +11,7 @@ import {
   UpdateProfile,
 } from '../../utils/EamuseIO';
 import { wrap } from '../shared/middleware';
+import { getUserHomeUrl } from '../shared/helpers';
 
 export const authRouter = Router();
 
@@ -64,7 +65,7 @@ async function getCountryByIp(ip: any): Promise<string | null> {
 }
 
 authRouter.get('/login', (req, res) => {
-  if (req.session.user) return res.redirect(req.session.user.admin ? '/' : '/about');
+  if (req.session.user) return res.redirect(req.session.user.admin ? '/' : getUserHomeUrl());
   res.render('login', { error: req.flash('authError')[0] || null });
 });
 
@@ -101,12 +102,12 @@ authRouter.post(
       cardNumber: user.cardNumber,
       admin: user.admin || false,
     };
-    res.redirect(user.admin ? '/' : '/about');
+    res.redirect(user.admin ? '/' : getUserHomeUrl());
   })
 );
 
 authRouter.get('/signup', (req, res) => {
-  if (req.session.user) return res.redirect(req.session.user.admin ? '/' : '/about');
+  if (req.session.user) return res.redirect(req.session.user.admin ? '/' : getUserHomeUrl());
   res.render('signup', { error: req.flash('authError')[0] || null, old: {} });
 });
 
@@ -195,7 +196,7 @@ authRouter.post(
     }
 
     req.session.user = { username, cardNumber: nfcId, admin: false };
-    res.redirect('/about');
+    res.redirect(getUserHomeUrl());
   })
 );
 
