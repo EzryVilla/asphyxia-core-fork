@@ -63,14 +63,6 @@ cabinetsRouter.post(
 
     const username = (req.session.user.admin && targetUsername) ? targetUsername : req.session.user.username;
 
-    if (!req.session.user.admin || (targetUsername === req.session.user.username)) {
-      const cabinets = await GetCabinetsByUser(username);
-      if (cabinets.length >= 10) {
-        req.flash('cabinetError', 'Users have a maximum limit of 10 cabinets.');
-        return res.redirect('/cabinets');
-      }
-    }
-
     const pcbid = await CreateCabinet(username, name.trim());
     if (!pcbid) {
       req.flash('cabinetError', 'Failed to create cabinet');

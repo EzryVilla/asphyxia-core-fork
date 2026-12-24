@@ -17,7 +17,7 @@ block content
               | Cabinets Management
             if !admin
               p.card-header-icon
-                span.tag.is-info.is-medium Slots: #{cabinetCount} / 10
+                span.tag.is-info.is-medium Cabinets: #{cabinetCount}
           .card-content
             .content
               article.message.is-info
@@ -34,24 +34,21 @@ block content
                       span.icon.is-small
                         i.mdi.mdi-content-copy
               p A Cabinet represents an arcade machine or game client. To play online with eamuse mx, your game client must send a PCBID that is registered here.
-              if cabinetCount < 10 || admin
-                form(method="post" action="/cabinets/new")
-                  .field.has-addons
-                    if admin
-                      .control
-                        .select
-                          select(name="targetUsername")
-                            each u in users
-                              option(value=u selected=u===user) #{u}
-                    .control.is-expanded
-                      input.input(type="text" name="name" placeholder="Cabinet Name (e.g., SDVX Local)" required)
+              form(method="post" action="/cabinets/new")
+                .field.has-addons
+                  if admin
                     .control
-                      button.button.is-info(type="submit")
-                        span.icon
-                          i.mdi.mdi-plus
-                        | Add New Cabinet
-              else
-                p.has-text-danger You have reached the maximum limit of 10 cabinets.
+                      .select
+                        select(name="targetUsername")
+                          each u in users
+                            option(value=u selected=u===user) #{u}
+                  .control.is-expanded
+                    input.input(type="text" name="name" placeholder="Cabinet Name (e.g., SDVX Local)" required)
+                  .control
+                    button.button.is-info(type="submit")
+                      span.icon
+                        i.mdi.mdi-plus
+                      | Add New Cabinet
             
             .table-container.mt-4
               table.table.is-fullwidth.is-striped.is-hoverable

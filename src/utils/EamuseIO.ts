@@ -670,7 +670,12 @@ export async function SetUserAdmin(username: string, admin: boolean) {
 
 export async function FindUserByUsername(username: string) {
   try {
-    return await CoreDB.findOneAsync<any>({ __s: 'user_account', username });
+    const exact = await CoreDB.findOneAsync<any>({ __s: 'user_account', username });
+    if (exact) return exact;
+    const trimmed = String(username || '').trim();
+    if (!trimmed) return null;
+    const all = await CoreDB.findAsync<any>({ __s: 'user_account' });
+    return all.find((u: any) => typeof u.username === 'string' && u.username.trim() === trimmed) || null;
   } catch (err) {
     Logger.error(err);
     return null;
