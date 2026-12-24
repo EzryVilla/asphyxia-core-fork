@@ -1,0 +1,277 @@
+extends _layout
+
+block head
+  style.
+    .bpl-room-card {
+      margin-bottom: 1.25rem;
+    }
+    .bpl-slot {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      background: rgba(15, 23, 42, 0.45);
+      min-height: 92px;
+    }
+    .bpl-slot.is-occupied {
+      border-color: rgba(72, 199, 142, 0.55);
+      background: rgba(16, 48, 38, 0.45);
+    }
+    .bpl-slot.is-conflict {
+      border-color: rgba(241, 70, 104, 0.7);
+      background: rgba(68, 18, 30, 0.45);
+    }
+    .bpl-slot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+    .bpl-cab-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .bpl-cab-row:first-of-type {
+      border-top: none;
+      padding-top: 0.1rem;
+    }
+    .bpl-cab-name {
+      font-weight: 600;
+      font-size: 1rem;
+    }
+    .bpl-empty-slot {
+      opacity: 0.55;
+      font-style: italic;
+      padding-top: 0.35rem;
+    }
+    .bpl-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .bpl-stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.9rem;
+    }
+
+block content
+  section.section.is-main-section
+    .card
+      header.card-header
+        p.card-header-title
+          span.icon
+            i.mdi.mdi-sword-cross
+          span BPL Online — Salas activas
+        .card-header-icon(style="gap: 0.5rem;")
+          span.tag.is-dark#bpl-last-update Cargando...
+          button.button.is-small.is-info.is-light#bpl-refresh-btn(type="button")
+            span.icon
+              i.mdi.mdi-refresh
+            span Actualizar
+      .card-content
+        .bpl-stats
+          .bpl-stat-pill
+            span.icon.has-text-info
+              i.mdi.mdi-desktop-classic
+            span PCs conectadas:
+            strong#bpl-stat-cabs 0
+          .bpl-stat-pill
+            span.icon.has-text-warning
+              i.mdi.mdi-door-open
+            span Salas activas:
+            strong#bpl-stat-rooms 0
+          .bpl-stat-pill
+            span.icon.has-text-success
+              i.mdi.mdi-check-circle
+            span Listas para jugar:
+            strong#bpl-stat-ready 0
+
+        #bpl-rooms-container
+          .has-text-centered.py-5.has-text-grey-light
+            p Cargando estado de salas BPL...
+
+        .notification.is-dark.mt-4(style="border: 1px solid rgba(255,255,255,0.1); font-size: 0.88rem;")
+          p.mb-1
+            strong ¿Cómo conectarse?
+          p
+            | Configura en
+            code TEST &rarr; NETWORK OPTIONS
+            |  el mismo
+            strong  Group
+            |  (ej.
+            code 1
+            | ) en ambas PCs: una en
+            strong  LEFT (Host)
+            |  y la otra en
+            strong  RIGHT (Guest)
+            | . Si ambas PCs están en el mismo lado, no podrán emparejarse.
+
+block scripts
+  script.
+    (function () {
+      const container = document.getElementById('bpl-rooms-container');
+      const statCabs = document.getElementById('bpl-stat-cabs');
+      const statRooms = document.getElementById('bpl-stat-rooms');
+      const statReady = document.getElementById('bpl-stat-ready');
+      const lastUpdate = document.getElementById('bpl-last-update');
+      const refreshBtn = document.getElementById('bpl-refresh-btn');
+
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatAgo(ts, now) {
+        const sec = Math.max(0, Math.floor((now - ts) / 1000));
+        if (sec < 60) return `hace ${sec}s`;
+        const min = Math.floor(sec / 60);
+        if (min < 60) return `hace ${min} min`;
+        const hrs = Math.floor(min / 60);
+        return `hace ${hrs}h ${min % 60}m`;
+      }
+
+      function renderSlot(label, sideNum, cabs, now) {
+        const isConflict = cabs.length > 1;
+        const isOccupied = cabs.length === 1;
+        const cls = isConflict ? 'is-conflict' : (isOccupied ? 'is-occupied' : '');
+        const badge = isConflict
+          ? `<span class="tag is-danger is-light">Conflicto (${cabs.length} PCs)</span>`
+          : (isOccupied
+            ? '<span class="tag is-success is-light">Ocupado</span>'
+            : '<span class="tag is-dark">Disponible</span>');
+
+        let body = '';
+        if (cabs.length === 0) {
+          body = '<div class="bpl-empty-slot">Esperando PC en este lado...</div>';
+        } else {
+          body = cabs.map(c => `
+              <div class="bpl-cab-row">
+                <div>
+                  <span class="bpl-cab-name">${esc(c.cabName)}</span>
+                </div>
+                <span class="is-size-7 has-text-grey-light">${formatAgo(c.connectedAt, now)}</span>
+              </div>
+            `).join('');
+        }
+
+        return `
+          <div class="column is-6">
+            <div class="bpl-slot ${cls}">
+              <div class="bpl-slot-header">
+                <span><strong>${label}</strong> (Lado ${sideNum})</span>
+                ${badge}
+              </div>
+              ${body}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderRooms(rooms, now) {
+        let totalCabs = 0;
+        let readyRooms = 0;
+
+        if (!rooms || rooms.length === 0) {
+          statCabs.textContent = '0';
+          statRooms.textContent = '0';
+          statReady.textContent = '0';
+          container.innerHTML = `
+            <div class="has-text-centered py-5">
+              <p class="is-size-5 has-text-grey-light mb-2">
+                <span class="icon"><i class="mdi mdi-lan-disconnect"></i></span>
+                No hay PCs conectadas en este momento
+              </p>
+              <p class="is-size-7 has-text-grey">
+                Cuando alguien abra DDR WORLD con el relay BPL activo aparecerá aquí automáticamente.
+              </p>
+            </div>
+          `;
+          return;
+        }
+
+        const html = rooms.map(room => {
+          const cabs = room.cabinets || [];
+          totalCabs += cabs.length;
+          const leftCabs = cabs.filter(c => Number(c.side) !== 2);
+          const rightCabs = cabs.filter(c => Number(c.side) === 2);
+
+          const hasConflict = leftCabs.length > 1 || rightCabs.length > 1;
+          const isReady = leftCabs.length >= 1 && rightCabs.length >= 1 && !hasConflict;
+          if (isReady) readyRooms += 1;
+
+          let statusTag = '';
+          let warningBanner = '';
+          if (hasConflict) {
+            statusTag = '<span class="tag is-danger">Conflicto de lado</span>';
+            warningBanner = `
+              <div class="notification is-danger is-light py-2 px-3 mb-3" style="font-size:0.85rem;">
+                Hay más de una PC en el mismo lado. Cambia una PC al lado opuesto en <strong>TEST &rarr; NETWORK OPTIONS</strong>.
+              </div>
+            `;
+          } else if (isReady) {
+            statusTag = '<span class="tag is-success">Lista para jugar</span>';
+          } else {
+            const needed = leftCabs.length === 0 ? 'LEFT (Host)' : 'RIGHT (Guest)';
+            statusTag = `<span class="tag is-info">Esperando rival (${needed})</span>`;
+          }
+
+          return `
+            <div class="card bpl-room-card">
+              <header class="card-header">
+                <p class="card-header-title">
+                  <span class="icon"><i class="mdi mdi-door-open"></i></span>
+                  <span>Sala: ${esc(room.room)}</span>
+                </p>
+                <div class="card-header-icon">${statusTag}</div>
+              </header>
+              <div class="card-content">
+                ${warningBanner}
+                <div class="columns is-multiline">
+                  ${renderSlot('LEFT — Host', 1, leftCabs, now)}
+                  ${renderSlot('RIGHT — Guest', 2, rightCabs, now)}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        statCabs.textContent = String(totalCabs);
+        statRooms.textContent = String(rooms.length);
+        statReady.textContent = String(readyRooms);
+        container.innerHTML = html;
+      }
+
+      async function fetchRooms() {
+        try {
+          const res = await fetch('/api/bpl/rooms', { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          renderRooms(data.rooms || [], data.serverTime || Date.now());
+          const d = new Date();
+          lastUpdate.textContent = 'Actualizado ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        } catch (err) {
+          lastUpdate.textContent = 'Error al actualizar';
+        }
+      }
+
+      refreshBtn.addEventListener('click', fetchRooms);
+      fetchRooms();
+      setInterval(fetchRooms, 5000);
+    })();

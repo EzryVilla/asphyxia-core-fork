@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "tsc && cd dist && node --experimental-sqlite --no-warnings AsphyxiaCore.js",
     "build": "tsc",
+    "test:bpl": "npm run build && node scripts/bpl-relay-test.js",
     "migrate-nedb": "node --experimental-sqlite --no-warnings scripts/migrate-nedb-to-sqlite.js",
     "migrate-win": "powershell -ExecutionPolicy Bypass -File scripts/migrate-deploy.ps1",
     "migrate-linux": "bash scripts/migrate-deploy.sh"

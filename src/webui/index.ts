@@ -29,6 +29,7 @@ import { cabinetsRouter } from './routes/cabinets';
 import { richPresenceRouter } from './routes/richpresence';
 import { nablaRouter } from './routes/nabla';
 import { launcherRouter } from './routes/launcher';
+import { bplRouter } from './routes/bpl';
 
 // Shared
 import { authMiddleware, bearerTokenMiddleware } from './shared/middleware';
@@ -120,6 +121,7 @@ webui.use('/api/nabla', nablaRouter);
 webui.use(migrationRouter);
 webui.use(pluginRouter);
 webui.use(cabinetsRouter);
+webui.use(bplRouter);
 
 // Dashboard and general settings (handles catch-all POST)
 webui.use(settingsRouter);
