@@ -4,7 +4,9 @@ import { GetCabinetByPCBID } from '../utils/EamuseIO';
 import { Logger } from '../utils/Logger';
 
 export const BPL_FRAME_MAX = 64 * 1024;
-export const BPL_IDLE_TIMEOUT_MS = 45 * 1000;
+export const BPL_IDLE_TIMEOUT_MS = 25 * 1000;
+const BPL_UDP_TAG_MAGIC = 0xb910;
+const BPL_CACHEABLE_UDP_PORTS = new Set([5854, 5924]);
 
 export const BplFrameType = {
   HELLO: 0x01,
@@ -27,6 +29,7 @@ export interface BplPeer {
   connectedAt: number;
   lastActivityAt: number;
   socket: net.Socket;
+  lastBeacons?: Map<number, Buffer>;
 }
 
 export interface BplRoomStatus {
@@ -78,6 +81,7 @@ export class BplRelayServer {
   private server: net.Server | null = null;
   private peers = new Map<net.Socket, BplPeer>();
   private rooms = new Map<string, Set<BplPeer>>();
+  private roomNextPeerId = new Map<string, number>();
   private streams = new Set<BplStream>();
   private socketStates = new Map<net.Socket, SocketState>();
   private nextHostStreamId = 1;
@@ -324,7 +328,7 @@ export class BplRelayServer {
       roomPeers = new Set<BplPeer>();
       this.rooms.set(room, roomPeers);
     }
-    const peerId = this.allocatePeerId(roomPeers);
+    const peerId = this.allocatePeerId(room, roomPeers);
     if (!peerId) {
       this.sendHelloError(socket, 'Room is full');
       return;
@@ -341,6 +345,7 @@ export class BplRelayServer {
       connectedAt: now,
       lastActivityAt: now,
       socket,
+      lastBeacons: new Map(),
     };
     this.peers.set(socket, peer);
     roomPeers.add(peer);
@@ -353,12 +358,25 @@ export class BplRelayServer {
       )
     );
     Logger.info(`[BPL Relay] ${cabName} joined room "${room}" as peer ${peerId}`);
+
+    // Immediately replay cached AVS2 pairing beacons (5854/5924) from existing room peers
+    for (const existing of roomPeers) {
+      if (existing === peer || !existing.lastBeacons) continue;
+      for (const cachedFrame of existing.lastBeacons.values()) {
+        safeWrite(socket, cachedFrame);
+      }
+    }
   }
 
-  private allocatePeerId(peers: Set<BplPeer>): number | null {
+  private allocatePeerId(room: string, peers: Set<BplPeer>): number | null {
     const used = new Set(Array.from(peers, peer => peer.peerId));
-    for (let peerId = 2; peerId <= 254; peerId++) {
-      if (!used.has(peerId)) return peerId;
+    let cur = this.roomNextPeerId.get(room) ?? 2;
+    for (let i = 0; i < 253; i++) {
+      if (!used.has(cur)) {
+        this.roomNextPeerId.set(room, cur >= 254 ? 2 : cur + 1);
+        return cur;
+      }
+      cur = cur >= 254 ? 2 : cur + 1;
     }
     return null;
   }
@@ -375,6 +393,16 @@ export class BplRelayServer {
     forward.writeUInt8(peer.peerId, 0);
     payload.copy(forward, 1);
     const frame = encodeBplFrame(BplFrameType.UDP_BCAST, forward);
+
+    // Cache latest AVS2 pairing beacons (5854/5924) so newly joined peers get instant PAIRING: OK
+    if (payload.length > 4 && payload.readUInt16BE(0) === BPL_UDP_TAG_MAGIC) {
+      const udpPort = payload.readUInt16BE(2);
+      if (BPL_CACHEABLE_UDP_PORTS.has(udpPort)) {
+        if (!peer.lastBeacons) peer.lastBeacons = new Map();
+        peer.lastBeacons.set(udpPort, frame);
+      }
+    }
+
     for (const target of this.rooms.get(peer.room) || []) {
       if (target.socket !== peer.socket) {
         safeWrite(target.socket, frame);

@@ -155,6 +155,22 @@ async function run() {
     assert.strictEqual(defRoom.cabinets.length, 1);
     assert.strictEqual(defRoom.cabinets[0].pcbid, undefined);
 
+    // 9. Beacon caching/replay + round-robin peerId when a new PC joins a pre-used room
+    const beacon5854 = Buffer.from([0xb9, 0x10, 0x16, 0xde, 0xaa, 0xbb]);
+    host.socket.write(encodeBplFrame(BplFrameType.UDP_BCAST, beacon5854));
+    await new Promise(resolve => setTimeout(resolve, 25));
+
+    const newGuest = await connectClient();
+    newGuest.socket.write(encodeBplFrame(BplFrameType.HELLO,
+      Buffer.from(JSON.stringify({ pcbid: 'GUEST-PCB', room: 'default', side: 2, name: 'NewGuest' }))));
+    const newGuestInfo = JSON.parse((await newGuest.takeFrame(BplFrameType.HELLO_ACK)).payload.toString('utf8'));
+    assert.strictEqual(newGuestInfo.ok, true);
+    assert.notStrictEqual(newGuestInfo.peerId, guestInfo.peerId); // Fresh virtual IP, no stale collision
+    const replayed = await newGuest.takeFrame(BplFrameType.UDP_BCAST);
+    assert.strictEqual(replayed.payload.readUInt8(0), hostInfo.peerId);
+    assert.deepStrictEqual(replayed.payload.subarray(1), beacon5854);
+
+    newGuest.socket.destroy();
     host.socket.destroy();
     isolated.socket.destroy();
   } finally {
@@ -162,7 +178,7 @@ async function run() {
     await relay.stop();
   }
 
-  console.log('BPL relay integration test passed (all 8 scenarios)');
+  console.log('BPL relay integration test passed (all 9 scenarios)');
 }
 
 run().catch(err => {
