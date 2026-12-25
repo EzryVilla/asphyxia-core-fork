@@ -1,0 +1,69 @@
+/* DDR score display standard — single source of truth for core AND plugin pages.
+   Plugin pugs link this via absolute URL /static/css/ddr-scores.css.
+   Keep class names/colors in sync with plugin common.js helpers. */
+
+/* ---- Clear lamps (text color) ---- */
+.lamp-mfc   { color: #ffffff; font-weight: 700; text-shadow: 0 0 8px rgba(255,255,255,0.75); }
+.lamp-pfc   { color: #ffd54f; font-weight: 700; }
+.lamp-gfc   { color: #66bb6a; font-weight: 600; }
+.lamp-fc    { color: #42a5f5; font-weight: 600; }
+.lamp-life4 { color: #ff5252; font-weight: 600; }
+.lamp-clear { color: #b0bec5; }
+.lamp-assist{ color: #ce93d8; }
+.lamp-fail  { color: #8a8f98; }
+
+/* ---- Grade pills (colored by PASS TYPE / clear lamp, one shape everywhere) ---- */
+.grade-pill {
+  display: inline-block; padding: 1px 7px; border-radius: 6px;
+  font-size: 0.7rem; font-weight: 700; font-style: italic; line-height: 1.5;
+  background: rgba(255,255,255,0.10); color: #e8e8e8;
+  border: 1px solid rgba(255,255,255,0.14); white-space: nowrap;
+}
+.grade-pill.lamp-mfc   { background: rgba(255,255,255,0.16); color: #ffffff; border-color: rgba(255,255,255,0.5); text-shadow: 0 0 8px rgba(255,255,255,0.7); }
+.grade-pill.lamp-pfc   { background: rgba(255,213,79,0.16); color: #ffd54f; border-color: rgba(255,213,79,0.45); }
+.grade-pill.lamp-gfc   { background: rgba(102,187,106,0.16); color: #66bb6a; border-color: rgba(102,187,106,0.4); }
+.grade-pill.lamp-fc    { background: rgba(66,165,245,0.16); color: #42a5f5; border-color: rgba(66,165,245,0.4); }
+.grade-pill.lamp-life4 { background: rgba(255,82,82,0.16); color: #ff5252; border-color: rgba(255,82,82,0.4); }
+.grade-pill.lamp-clear { background: rgba(176,190,197,0.14); color: #b0bec5; border-color: rgba(176,190,197,0.35); }
+.grade-pill.lamp-assist{ background: rgba(206,147,216,0.14); color: #ce93d8; border-color: rgba(206,147,216,0.35); }
+.grade-pill.lamp-fail  { background: rgba(138,143,152,0.14); color: #8a8f98; border-color: rgba(138,143,152,0.35); font-style: normal; }
+
+/* ---- Flare pills ---- */
+.flare-pill {
+  display: inline-block; padding: 1px 7px; border-radius: 6px;
+  font-size: 0.68rem; font-weight: 700; line-height: 1.5; white-space: nowrap;
+  background: rgba(255,167,38,0.22); color: #ffb74d;
+}
+.flare-pill.flare-pill-ex { background: rgba(255,213,79,0.28); color: #ffe082; }
+
+/* ---- WR pill ---- */
+.wr-pill {
+  display: inline-block; padding: 1px 7px; border-radius: 6px;
+  font-size: 0.68rem; font-weight: 700; line-height: 1.5; white-space: nowrap;
+  background: rgba(255,213,79,0.28); color: #ffe082;
+}
+.wr-pill .mdi { font-size: 0.75rem; }
+
+/* ---- EX score (standard blue secondary stat) ---- */
+.ex-score { color: #93c5fd; font-variant-numeric: tabular-nums; }
+
+/* ---- Difficulty badges (game-accurate palette, incl. DP challenge pink) ---- */
+.diff-badge {
+  display: inline-block; padding: 1px 8px; border-radius: 6px;
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.4px; white-space: nowrap;
+  background: rgba(255,255,255,0.08); color: #ccc;
+}
+.diff-ddr-bgn { background: rgba(110,207,255,0.16); color: #6ecfff; }
+.diff-ddr-bsc { background: rgba(245,197,66,0.16);  color: #f5c542; }
+.diff-ddr-dif { background: rgba(224,90,90,0.16);   color: #e05a5a; }
+.diff-ddr-exp { background: rgba(75,171,75,0.16);   color: #4bab4b; }
+.diff-ddr-csp { background: rgba(153,85,255,0.16);  color: #9955ff; }
+.diff-ddr-cdp { background: rgba(255,85,204,0.16);  color: #ff55cc; }
+
+/* Level badges — filled pills (plugin Canciones cells / Flare level / mobile chips) */
+.diff-lv { display: inline-block; min-width: 1.5em; text-align: center; font-weight: 700; font-size: 0.72rem; margin-right: 4px; padding: 1px 6px; border-radius: 4px; }
+.diff-lv-0 { background: #6ecfff; color: #000; }
+.diff-lv-1 { background: #f5c542; color: #000; }
+.diff-lv-2 { background: #e05a5a; color: #fff; }
+.diff-lv-3 { background: #4bab4b; color: #fff; }
+.diff-lv-4 { background: #9955ff; color: #fff; }

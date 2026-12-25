@@ -227,24 +227,32 @@ block head
     .score-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; text-align: left; padding-right: 16px; }
     .score-title { font-weight: 600; color: #fff; font-size: 1.05rem; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .score-meta { display: flex; align-items: center; font-size: 0.8rem; color: #888; flex-wrap: wrap; gap: 6px; }
-    .diff-badge { padding: 3px 8px; border-radius: 6px; font-weight: bold; font-size: 0.75rem; background: #444; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+    .diff-badge { padding: 3px 8px; border-radius: 6px; font-weight: bold; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
     .score-stats { display: flex; align-items: center; justify-content: flex-end; gap: 24px; text-align: right; margin-left: auto; flex-shrink: 0; }
     .stat-col { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; min-width: 90px; }
     .score-main-stat { font-size: 1.25rem; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.1; letter-spacing: 0.5px; }
     .score-main-stat.is-gold { color: #ffd700; text-shadow: 0 0 10px rgba(255,215,0,0.25); }
+    .score-main-stat.ex-score { color: #93c5fd; }
+    @media screen and (max-width: 768px) {
+      .score-card { flex-wrap: wrap; padding: 12px 14px; gap: 8px; }
+      .score-info { flex: 1 1 calc(100% - 70px); padding-right: 0; }
+      .score-stats { flex: 1 1 100%; margin-left: 0; justify-content: flex-start; gap: 18px; text-align: left; }
+      .stat-col { align-items: flex-start; min-width: 0; }
+      .score-date { min-width: 0; margin-left: auto; }
+      .score-modal-content { width: 100%; }
+      .score-body { flex-direction: column; align-items: stretch; padding: 18px 16px; gap: 12px; }
+      .score-rank-container { flex: 0 0 auto; min-width: 0; padding: 6px; }
+      #modal-rank { font-size: 56px !important; }
+      .score-number { font-size: 40px; }
+      .score-meta-row { flex-wrap: wrap; gap: 12px; }
+    }
     .score-sub-stat { font-size: 0.7rem; color: #888; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 2px; }
     .score-date { font-size: 0.8rem; color: #888; white-space: nowrap; min-width: 95px; text-align: right; display: flex; align-items: center; justify-content: flex-end; }
     .show-more-container { text-align: center; margin-top: 15px; margin-bottom: 30px; }
     .show-more-btn { background: #333; border: 1px solid #444; color: #eee; padding: 8px 24px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; cursor: pointer; transition: all 0.2s ease; letter-spacing: 1px; }
     .show-more-btn:hover { background: #444; border-color: #555; color: #fff; transform: translateY(-1px); }
     .section-title { text-align: center; margin-bottom: 1.5rem !important; position: relative; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; font-size: 1.1rem; color: #fff; border-bottom: 2px solid #333; padding-bottom: 10px; }
-    /* DDR diff badge colors (game-accurate) */
-    .diff-ddr-bgn { background: #6ecfff; color: #000; }
-    .diff-ddr-bsc { background: #f5c542; color: #000; }
-    .diff-ddr-dif { background: #e05a5a; color: #fff; }
-    .diff-ddr-exp { background: #4bab4b; color: #fff; }
-    .diff-ddr-csp { background: #9955ff; color: #fff; }
-    .diff-ddr-cdp { background: #ff55cc; color: #fff; }
+    /* DDR diff badge + grade pill + lamp colors: shared /static/css/ddr-scores.css */
     /* IIDX diff badge colors */
     .diff-iidx-bgn { background: #6ecfff; color: #000; }
     .diff-iidx-nrm { background: #5bbd5b; color: #fff; }
@@ -256,8 +264,6 @@ block head
     .diff-popn-norm  { background: #5bd65b; color: #fff; }
     .diff-popn-hyper { background: #e8a020; color: #fff; }
     .diff-popn-ex    { background: #e04060; color: #fff; }
-    /* Rank letter badge */
-    .rank-letter { display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.85rem; min-width: 32px; height: 28px; border-radius: 6px; background: rgba(255,215,0,0.12); color: #ffd700; border: 1px solid rgba(255,215,0,0.3); letter-spacing: 0; padding: 0 5px; font-style: italic; }
     /* Game icon placeholder for non-jacket games */
     .game-icon-box { width: 52px; height: 52px; border-radius: 8px; margin-right: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; }
     .clear-puc { border-left: 4px solid #ffd700 !important; }
@@ -354,12 +360,16 @@ block content
   -   if (c === 1) return 'clear-fail';
   -   return '';
   - }
-  - const getDdrClearClass = (clearVal) => {
+  - const getDdrLampClass = (clearVal) => {
   -   const c = Number(clearVal);
-  -   if (c >= 4) return 'clear-fc';
-  -   if (c === 3) return 'clear-comp';
-  -   if (c === 2) return 'clear-easy';
-  -   if (c === 1) return 'clear-fail';
+  -   if (c === 10) return 'lamp-mfc';
+  -   if (c === 9) return 'lamp-pfc';
+  -   if (c === 8) return 'lamp-gfc';
+  -   if (c === 7) return 'lamp-fc';
+  -   if (c >= 4 && c <= 6) return 'lamp-life4';
+  -   if (c === 3) return 'lamp-clear';
+  -   if (c === 2) return 'lamp-assist';
+  -   if (c === 1) return 'lamp-fail';
   -   return '';
   - }
   - const getPopnClearClass = (clearVal) => {
@@ -864,14 +874,21 @@ block content
             .notification.is-dark.has-text-left.mb-6
               ul(style="list-style: none; padding: 0;")
                 each play in ddrStats.recentPlays
-                  li.mb-2(class=(play.clear !== null ? getDdrClearClass(play.clear) : '') style="padding-left: 10px; border-radius: 4px;")
+                  li.mb-2(style="padding-left: 10px; border-radius: 4px;")
                     span.icon.is-small(style="color: #ff6666;"): i.mdi.mdi-arrow-up-bold-box-outline
                     span.has-text-weight-bold  #{profile.name}
-                    |  played 
+                    |  played
                     span.has-text-weight-bold(style="color: #ff9966;") #{play.title} [#{play.diff}]
-                    |  - #{play.score}
+                    |  - 
+                    span(style="color: #fff;") #{play.score}
                     if play.rank
-                      span.tag.is-dark.is-small(style="margin-left: 8px;") #{play.rank}
+                      span.grade-pill(class=getDdrLampClass(play.clear) style="margin-left: 8px;") #{play.rank}
+                    if play.flare > 0
+                      span.flare-pill(class=(play.flare === 10 ? 'flare-pill-ex' : '') style="margin-left: 6px;") #{['I','II','III','IV','V','VI','VII','VIII','IX','EX'][play.flare - 1]}
+                    if play.ex !== null && play.ex !== undefined
+                      span.ex-score(style="margin-left: 8px; font-size: 0.8rem;") EX #{play.ex}
+                    if play.romaji
+                      div(style="color: #94a3b8; font-size: 0.78rem;") #{play.romaji}
                     if play.dateStr && play.dateStr !== 'Unknown'
                       div(style="color: #888; font-size: 0.8rem;") #{play.dateStr}
 
@@ -879,7 +896,7 @@ block content
             h3.section-title 🏆 First Place Scores (#{ddrStats.firstPlaces.length})
             ul.score-list#ddr-first-places
               each play, index in ddrStats.firstPlaces
-                li.score-card(style=(index >= 5 ? "display: none;" : "") class=(play.clear !== null ? getDdrClearClass(play.clear) : ''))
+                li.score-card(style=(index >= 5 ? "display: none;" : ""))
                   if play.jacketUrl
                     img.score-jacket(src=play.jacketUrl onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling && (this.nextElementSibling.style.display='flex');")
                     .game-icon-box(style="color: #ff6666; display: none;")
@@ -889,14 +906,22 @@ block content
                       i.mdi.mdi-arrow-up-bold-box-outline
                   .score-info
                     .score-title #{play.title}
+                    if play.romaji
+                      div(style="font-size: 0.75rem; color: #94a3b8;") #{play.romaji}
                     .score-meta
                       span.diff-badge(class=getDdrDiffClass(play.diff)) #{play.diff}
                       if play.rank
-                        span.rank-letter #{play.rank}
+                        span.grade-pill(class=getDdrLampClass(play.clear)) #{play.rank}
+                      if play.flare > 0
+                        span.flare-pill(class=(play.flare === 10 ? 'flare-pill-ex' : '')) #{['I','II','III','IV','V','VI','VII','VIII','IX','EX'][play.flare - 1]}
                   .score-stats
                     .stat-col
                       .score-main-stat #{play.score}
                       .score-sub-stat Score
+                    if play.ex !== null && play.ex !== undefined
+                      .stat-col
+                        .score-main-stat.ex-score(style="font-size: 1rem;") #{play.ex}
+                        .score-sub-stat EX
                     .score-date
                       if play.dateStr
                         | #{play.dateStr}
@@ -910,7 +935,7 @@ block content
             h3.section-title ⭐ Top Plays
             ul.score-list#ddr-top-plays
               each play, index in ddrStats.topPlays
-                li.score-card(style=(index >= 5 ? "display: none;" : "") class=(play.clear !== null ? getDdrClearClass(play.clear) : ''))
+                li.score-card(style=(index >= 5 ? "display: none;" : ""))
                   if play.jacketUrl
                     img.score-jacket(src=play.jacketUrl onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling && (this.nextElementSibling.style.display='flex');")
                     .game-icon-box(style="color: #ff6666; display: none;")
@@ -920,14 +945,22 @@ block content
                       i.mdi.mdi-arrow-up-bold-box-outline
                   .score-info
                     .score-title #{play.title}
+                    if play.romaji
+                      div(style="font-size: 0.75rem; color: #94a3b8;") #{play.romaji}
                     .score-meta
                       span.diff-badge(class=getDdrDiffClass(play.diff)) #{play.diff}
                       if play.rank
-                        span.rank-letter #{play.rank}
+                        span.grade-pill(class=getDdrLampClass(play.clear)) #{play.rank}
+                      if play.flare > 0
+                        span.flare-pill(class=(play.flare === 10 ? 'flare-pill-ex' : '')) #{['I','II','III','IV','V','VI','VII','VIII','IX','EX'][play.flare - 1]}
                   .score-stats
                     .stat-col
-                      .score-main-stat.is-gold #{play.score}
+                      .score-main-stat #{play.score}
                       .score-sub-stat Score
+                    if play.ex !== null && play.ex !== undefined
+                      .stat-col
+                        .score-main-stat.ex-score(style="font-size: 1rem;") #{play.ex}
+                        .score-sub-stat EX
                     .score-date
                       if play.dateStr && play.dateStr !== 'Unknown'
                         | #{play.dateStr}

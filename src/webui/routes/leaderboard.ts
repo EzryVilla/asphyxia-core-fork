@@ -6,6 +6,7 @@ import {
   FindCard,
   GetProfiles,
   GET_DB,
+  getDdrDB,
 } from '../../utils/EamuseIO';
 import { wrap } from '../shared/middleware';
 import { data } from '../shared/helpers';
@@ -252,7 +253,7 @@ export async function getOrBuildLeaderboardCache(game: string, style: string) {
     setCachedResult('iidx_firstPlaces', firstPlacesArr);
   }
   else if (game === 'ddr') {
-    const db = await GET_DB('ddr@asphyxia');
+    const db = await getDdrDB();
     if (!db) {
       setCachedResult(cacheKey, []);
       return [];
@@ -348,6 +349,9 @@ export async function getOrBuildLeaderboardCache(game: string, style: string) {
 
     const firstPlacesArr = Array.from(globalFirstPlaces.entries()).map(([k, v]) => ({ key: k, score: v.score, refid: v.refid }));
     setCachedResult('ddr_firstPlaces', firstPlacesArr);
+    // Per-style snapshot so the WR map can merge SP+DP without one style
+    // overwriting the other (the shared key above holds only the last build).
+    setCachedResult(`ddr_firstPlaces_${style}`, firstPlacesArr);
   }
   else if (game === 'popn') {
     const db = await GET_DB('popn@asphyxia');
@@ -453,6 +457,27 @@ export async function getOrBuildLeaderboardCache(game: string, style: string) {
 
   if (rows) setCachedResult(cacheKey, rows);
   return rows;
+}
+
+// Server-record (WR) map for the plugin score tables: "songId:style:difficulty"
+// -> best EX score (same criterion as the leaderboard / First Place section).
+// ddr_firstPlaces is rebuilt per style and shares one cache key, so keep a
+// merged snapshot; entries from the previous snapshot survive a style whose
+// rows are still cached while its firstPlaces entry expired.
+let wrCache: { data: Record<string, number>; timestamp: number } | null = null;
+
+export async function getDdrWrScores(): Promise<Record<string, number>> {
+  if (wrCache && Date.now() - wrCache.timestamp < CACHE_DURATION) return wrCache.data;
+  const merged: Record<string, number> = { ...(wrCache?.data || {}) };
+  for (const style of ['sp', 'dp']) {
+    await getOrBuildLeaderboardCache('ddr', style);
+    // Read the per-style snapshot (co-set with the rows cache); the shared
+    // 'ddr_firstPlaces' key only holds the last-built style and would drop WRs.
+    const fp = getCachedResult(`ddr_firstPlaces_${style}`) as { key: string; score: number }[] | null;
+    if (fp) for (const e of fp) merged[e.key] = e.score;
+  }
+  wrCache = { data: merged, timestamp: Date.now() };
+  return merged;
 }
 
 // --- Route Handler ---

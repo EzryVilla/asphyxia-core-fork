@@ -10,6 +10,10 @@ block content
     .tier-silver { color: #c0c0c0 !important; font-weight: 600 !important; }
     .tier-bronze { color: #cd7f32 !important; font-weight: 600 !important; }
     .tier-iron { color: #a19d94 !important; font-weight: 600 !important; }
+    @media screen and (max-width: 768px) {
+      .lb-table th { padding: 0.6rem 0.35rem !important; font-size: 0.7rem !important; letter-spacing: 0.4px !important; }
+      .lb-table td { padding: 0.5rem 0.35rem !important; font-size: 0.82rem; }
+    }
 
   - const getRankTier = (rank, total) => {
   -   if (!rank || !total) return '';
@@ -239,7 +243,7 @@ block content
                 span.icon: i.mdi.mdi-chevron-right
 
         .table-container(style="max-height: 65vh; overflow-y: auto; border-radius: var(--radius); border: 1px solid var(--border); background: rgba(0,0,0,0.1);")
-          table.table.is-fullwidth.is-hoverable.is-striped(style="margin-bottom: 0; table-layout: fixed;")
+          table.table.is-fullwidth.is-hoverable.is-striped.lb-table(style="margin-bottom: 0; table-layout: fixed;")
             thead
               tr
                 th(style="width: 15%; position: sticky; top: 0; background: rgba(12,16,28,0.95); backdrop-filter: blur(8px); z-index: 10; border-bottom: 2px solid rgba(255,255,255,0.1); color: var(--muted); padding: 1.2rem 0; text-align: center; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;") Rank
@@ -315,8 +319,8 @@ block content
                       span.tag.is-dark.is-medium(style="font-weight: bold; letter-spacing: 1px;") #{String(style).toUpperCase()}
 
                   else if game == 'ddr'
-                    td(style="vertical-align: middle; padding: 1rem 0; text-align: center;") 
-                      span.tag.is-warning.is-light(style="font-family: monospace; font-size: 1.1rem; font-weight: bold;") #{Number(r.value).toLocaleString()}
+                    td(style="vertical-align: middle; padding: 1rem 0; text-align: center;")
+                      span.tag.is-info.is-light(style="font-family: monospace; font-size: 1.1rem; font-weight: bold;") #{Number(r.value).toLocaleString()}
                     td(style="vertical-align: middle; padding: 1rem 0; text-align: center;")
                       span(style="font-weight: 600; font-size: 1.1rem;") #{r.extraA}
                     td(style="vertical-align: middle; padding: 1rem 1.5rem; text-align: left;")

@@ -112,6 +112,28 @@ export const GET_DB = async (affiliation: string) => {
   return DBInstances[affiliation];
 };
 
+// The DDR plugin fork stores its data under the fork folder name (e.g.
+// mdx-3.2.3-fork), not the legacy 'ddr@asphyxia' identifier — GET_DB on the
+// legacy name opens an empty file. Resolve the populated DDR database once.
+let ddrDbAffiliation: string | null = null;
+export const getDdrDB = async () => {
+  if (ddrDbAffiliation) return GET_DB(ddrDbAffiliation);
+  const candidates = ['ddr@asphyxia'];
+  try {
+    const files = await fsp.readdir(SAVE_PATH);
+    const forks = files.filter(f => /^mdx-.*\.db$/i.test(f)).sort().reverse();
+    for (const f of forks) candidates.push(f.replace(/\.db$/i, ''));
+  } catch { /* savedata unreadable — fall back to legacy */ }
+  for (const aff of candidates) {
+    const db = await GET_DB(aff);
+    if (db && (await db.countAsync({ __s: 'plugins_profile' })) > 0) {
+      ddrDbAffiliation = aff;
+      return db;
+    }
+  }
+  return GET_DB('ddr@asphyxia');
+};
+
 const ID_GEN = new hashids('AsphyxiaCORE', 15, '0123456789ABCDEF');
 
 export function PrepareDirectory(dir: string = ''): string {

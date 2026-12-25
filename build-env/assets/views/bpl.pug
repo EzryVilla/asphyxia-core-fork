@@ -67,63 +67,211 @@ block head
       border: 1px solid rgba(255, 255, 255, 0.12);
       font-size: 0.9rem;
     }
+    .bpl-players {
+      font-size: 0.85rem;
+      opacity: 0.9;
+      margin-top: 0.15rem;
+    }
+    .bpl-now-playing {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .bpl-jacket {
+      width: 48px;
+      height: 48px;
+      border-radius: 6px;
+      object-fit: cover;
+      flex: none;
+    }
+    .bpl-romaji {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      line-height: 1.2;
+    }
+    .bpl-battle {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 0.7rem 0.8rem;
+      background: rgba(15, 23, 42, 0.45);
+      margin-bottom: 0.75rem;
+    }
+    .bpl-battle-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      opacity: 0.8;
+      margin-bottom: 0.4rem;
+    }
+    .bpl-style {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.68rem;
+      letter-spacing: 0.3px;
+      background: rgba(99, 102, 241, 0.22);
+      color: #a5b4fc;
+      vertical-align: middle;
+    }
+    .bpl-battle-song {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.2rem 0;
+      font-size: 0.82rem;
+    }
+    .bpl-battle-song img {
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      object-fit: cover;
+      flex: none;
+    }
+    .bpl-battle-song-block + .bpl-battle-song-block {
+      margin-top: 0.7rem;
+      padding-top: 0.6rem;
+      border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    }
+    .bpl-battle-players {
+      margin-top: 0.35rem;
+    }
+    .bpl-battle-player {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.2rem 0;
+      font-size: 0.82rem;
+    }
+    .bpl-rank {
+      flex: none;
+      width: 1.7rem;
+      height: 1.7rem;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.72rem;
+      background: rgba(148, 163, 184, 0.25);
+    }
+    .bpl-rank.is-1 { background: rgba(250, 204, 21, 0.85); color: #1f2937; }
+    .bpl-rank.is-2 { background: rgba(203, 213, 225, 0.85); color: #1f2937; }
+    .bpl-rank.is-3 { background: rgba(217, 119, 6, 0.8); color: #fff; }
+    .bpl-battle-player .pname {
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bpl-battle-player .pnum {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .bpl-battle-player .pnum.pex {
+      margin-left: 0.6rem;
+      min-width: 3.2rem;
+      text-align: right;
+      font-weight: 400;
+      color: #93c5fd;
+    }
+    /* Grade pills + difficulty palette: shared /static/css/ddr-scores.css */
+    .diff-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    @media screen and (max-width: 768px) {
+      .bpl-battle-player { flex-wrap: wrap; row-gap: 0.15rem; }
+      .bpl-battle-player .pname { flex: 1 1 auto; min-width: 0; }
+      .bpl-battle-player .pnum { margin-left: auto; }
+      .bpl-battle-player .pnum.pex { min-width: 0; }
+      .bpl-battle-song { flex-wrap: wrap; }
+    }
 
 block content
   section.section.is-main-section
-    .card
-      header.card-header
-        p.card-header-title
-          span.icon
-            i.mdi.mdi-sword-cross
-          span BPL Online — Salas activas
-        .card-header-icon(style="gap: 0.5rem;")
-          span.tag.is-dark#bpl-last-update Cargando...
-          button.button.is-small.is-info.is-light#bpl-refresh-btn(type="button")
-            span.icon
-              i.mdi.mdi-refresh
-            span Actualizar
-      .card-content
-        .bpl-stats
-          .bpl-stat-pill
-            span.icon.has-text-info
-              i.mdi.mdi-desktop-classic
-            span PCs conectadas:
-            strong#bpl-stat-cabs 0
-          .bpl-stat-pill
-            span.icon.has-text-warning
-              i.mdi.mdi-door-open
-            span Salas activas:
-            strong#bpl-stat-rooms 0
-          .bpl-stat-pill
-            span.icon.has-text-success
-              i.mdi.mdi-check-circle
-            span Listas para jugar:
-            strong#bpl-stat-ready 0
+    .columns
+      .column.is-8
+        .card
+          header.card-header
+            p.card-header-title
+              span.icon
+                i.mdi.mdi-sword-cross
+              span BPL Online — Salas activas
+            .card-header-icon(style="gap: 0.5rem;")
+              span.tag.is-dark#bpl-last-update Cargando...
+              button.button.is-small.is-info.is-light#bpl-refresh-btn(type="button")
+                span.icon
+                  i.mdi.mdi-refresh
+                span Actualizar
+          .card-content
+            .bpl-stats
+              .bpl-stat-pill
+                span.icon.has-text-info
+                  i.mdi.mdi-desktop-classic
+                span PCs conectadas:
+                strong#bpl-stat-cabs 0
+              .bpl-stat-pill
+                span.icon.has-text-warning
+                  i.mdi.mdi-door-open
+                span Salas activas:
+                strong#bpl-stat-rooms 0
+              .bpl-stat-pill
+                span.icon.has-text-success
+                  i.mdi.mdi-check-circle
+                span Listas para jugar:
+                strong#bpl-stat-ready 0
 
-        #bpl-rooms-container
-          .has-text-centered.py-5.has-text-grey-light
-            p Cargando estado de salas BPL...
+            #bpl-rooms-container
+              .has-text-centered.py-5.has-text-grey-light
+                p Cargando estado de salas BPL...
 
-        .notification.is-dark.mt-4(style="border: 1px solid rgba(255,255,255,0.1); font-size: 0.88rem;")
-          p.mb-1
-            strong ¿Cómo conectarse?
-          p
-            | Configura en
-            code TEST &rarr; NETWORK OPTIONS
-            |  el mismo
-            strong  Group
-            |  (ej.
-            code 1
-            | ) en ambas PCs: una en
-            strong  LEFT (Host)
-            |  y la otra en
-            strong  RIGHT (Guest)
-            | . Si ambas PCs están en el mismo lado, no podrán emparejarse.
+            .notification.is-dark.mt-4(style="border: 1px solid rgba(255,255,255,0.1); font-size: 0.88rem;")
+              p.mb-1
+                strong ¿Cómo conectarse?
+              p
+                | Configura en
+                code TEST &rarr; NETWORK OPTIONS
+                |  el mismo
+                strong  Group
+                |  (ej.
+                code 1
+                | ) en ambas PCs: una en
+                strong  LEFT (Host)
+                |  y la otra en
+                strong  RIGHT (Guest)
+                | . Si ambas PCs están en el mismo lado, no podrán emparejarse.
+      .column.is-4
+        .card
+          header.card-header
+            p.card-header-title
+              span.icon
+                i.mdi.mdi-history
+              span Últimas batallas
+          .card-content
+            #bpl-history-container
+              .has-text-centered.py-5.has-text-grey-light
+                p Cargando historial...
 
 block scripts
   script.
     (function () {
       const container = document.getElementById('bpl-rooms-container');
+      const historyContainer = document.getElementById('bpl-history-container');
       const statCabs = document.getElementById('bpl-stat-cabs');
       const statRooms = document.getElementById('bpl-stat-rooms');
       const statReady = document.getElementById('bpl-stat-ready');
@@ -147,7 +295,48 @@ block scripts
         return `hace ${hrs}h ${min % 60}m`;
       }
 
-      function renderSlot(label, sideNum, cabs, now) {
+      // Re-rendering identical HTML destroys <img> nodes and makes cached
+      // jackets flash blank for a frame; only rebuild when data changed and
+      // refresh the "hace Xs" labels in place via data-ago.
+      let lastRoomsSig = null;
+      let lastHistorySig = null;
+
+      function updateAgoLabels(now) {
+        document.querySelectorAll('[data-ago]').forEach(el => {
+          el.textContent = formatAgo(Number(el.getAttribute('data-ago')), now);
+        });
+      }
+
+      const PHASE_LABELS = {
+        matched: 'Emparejadas',
+        'song-decided': 'Canción elegida',
+        playing: 'Jugando',
+        results: 'Resultados',
+      };
+      const PHASE_TAG_CLS = {
+        matched: 'is-info is-light',
+        'song-decided': 'is-warning is-light',
+        playing: 'is-success is-light',
+        results: 'is-link is-light',
+      };
+      const PHASE_BANNER = {
+        matched: 'Emparejadas',
+        'song-decided': 'Canción elegida',
+        playing: 'Jugando ahora',
+        results: 'Resultados de',
+      };
+
+      function cabStateTag(c, match, now) {
+        // Precedence: fresh in-match phase (<30s) > reported scene > nothing.
+        if (match && match.phase && (now - match.updatedAt) < 30000) {
+          const label = PHASE_LABELS[match.phase];
+          if (label) return `<span class="tag ${PHASE_TAG_CLS[match.phase]} is-small">${label}</span>`;
+        }
+        if (c.sceneLabel) return `<span class="tag is-dark is-light is-small">${esc(c.sceneLabel)}</span>`;
+        return '';
+      }
+
+      function renderSlot(label, sideNum, cabs, now, match) {
         const isConflict = cabs.length > 1;
         const isOccupied = cabs.length === 1;
         const cls = isConflict ? 'is-conflict' : (isOccupied ? 'is-occupied' : '');
@@ -161,14 +350,20 @@ block scripts
         if (cabs.length === 0) {
           body = '<div class="bpl-empty-slot">Esperando PC en este lado...</div>';
         } else {
-          body = cabs.map(c => `
+          body = cabs.map(c => {
+            const players = (c.players || []).map(p => esc(p.name)).filter(Boolean).join(' / ');
+            const stateTag = cabStateTag(c, match, now);
+            return `
               <div class="bpl-cab-row">
                 <div>
                   <span class="bpl-cab-name">${esc(c.cabName)}</span>
+                  ${stateTag ? `<div class="mt-1">${stateTag}</div>` : ''}
+                  ${players ? `<div class="bpl-players"><span class="icon is-small"><i class="mdi mdi-account-music"></i></span> ${players}</div>` : ''}
                 </div>
-                <span class="is-size-7 has-text-grey-light">${formatAgo(c.connectedAt, now)}</span>
+                <span class="is-size-7 has-text-grey-light" data-ago="${c.connectedAt}">${formatAgo(c.connectedAt, now)}</span>
               </div>
-            `).join('');
+            `;
+          }).join('');
         }
 
         return `
@@ -232,6 +427,32 @@ block scripts
             statusTag = `<span class="tag is-info">Esperando rival (${needed})</span>`;
           }
 
+          const phase = room.match && room.match.phase;
+          const phaseTag = phase && PHASE_LABELS[phase]
+            ? `<span class="tag ${PHASE_TAG_CLS[phase]}">${PHASE_LABELS[phase]}</span>`
+            : '';
+
+          let nowPlaying = '';
+          const si = room.match && room.match.songInfo;
+          if (si) {
+            const diffIdx = room.match.song ? room.match.song.difficulty : -1;
+            const diffTag = `<span class="diff-badge ${diffClass(diffIdx)}">${esc(si.difficultyName)}${si.level ? ' ' + si.level : ''}</span>`;
+            const jacket = si.jacketUrl
+              ? `<img class="bpl-jacket" src="${esc(si.jacketUrl)}" alt="" onerror="this.remove()">`
+              : '';
+            const bannerLabel = (phase && PHASE_BANNER[phase]) || 'Última canción';
+            nowPlaying = `
+              <div class="bpl-now-playing mb-3">
+                ${jacket}
+                <div>
+                  <div class="is-size-7 has-text-grey-light">${bannerLabel} &middot; <span data-ago="${room.match.updatedAt}">${formatAgo(room.match.updatedAt, now)}</span></div>
+                  <strong>${esc(si.title)}</strong> ${diffTag}
+                  ${si.romaji ? `<div class="bpl-romaji">${esc(si.romaji)}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }
+
           return `
             <div class="card bpl-room-card">
               <header class="card-header">
@@ -239,13 +460,14 @@ block scripts
                   <span class="icon"><i class="mdi mdi-door-open"></i></span>
                   <span>Sala: ${esc(room.room)}</span>
                 </p>
-                <div class="card-header-icon">${statusTag}</div>
+                <div class="card-header-icon" style="gap: 0.5rem;">${phaseTag}${statusTag}</div>
               </header>
               <div class="card-content">
                 ${warningBanner}
+                ${nowPlaying}
                 <div class="columns is-multiline">
-                  ${renderSlot('LEFT — Host', 1, leftCabs, now)}
-                  ${renderSlot('RIGHT — Guest', 2, rightCabs, now)}
+                  ${renderSlot('LEFT — Host', 1, leftCabs, now, room.match)}
+                  ${renderSlot('RIGHT — Guest', 2, rightCabs, now, room.match)}
                 </div>
               </div>
             </div>
@@ -258,12 +480,103 @@ block scripts
         container.innerHTML = html;
       }
 
+      function formatScore(n) {
+        return String(Math.max(0, Math.round(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      }
+
+      // Difficulty index 0..4 = BEGINNER/BASIC/DIFFICULT/EXPERT/CHALLENGE.
+      function diffClass(diff) {
+        return ['diff-ddr-bgn', 'diff-ddr-bsc', 'diff-ddr-dif', 'diff-ddr-exp', 'diff-ddr-csp'][diff] || '';
+      }
+
+      function renderHistory(history, now) {
+        if (!historyContainer) return;
+        if (!history || history.length === 0) {
+          historyContainer.innerHTML = `
+            <div class="has-text-centered py-5">
+              <p class="has-text-grey-light mb-2">
+                <span class="icon"><i class="mdi mdi-trophy-outline"></i></span>
+                Aún no hay batallas registradas
+              </p>
+              <p class="is-size-7 has-text-grey">
+                Cuando termine una partida BPL aparecerá aquí con canciones, puntajes y posiciones.
+              </p>
+            </div>
+          `;
+          return;
+        }
+
+        const legend = '<p class="is-size-7 has-text-grey mb-2">Por canción: posición · nombre · grado · <strong>puntaje</strong> · <span style="color:#93c5fd">EX</span></p>';
+        historyContainer.innerHTML = legend + history.map(battle => {
+          const songs = (battle.songs || []).map(s => {
+            const si = s.songInfo || {};
+            const jacket = si.jacketUrl
+              ? `<img src="${esc(si.jacketUrl)}" alt="" onerror="this.remove()">`
+              : '';
+            const badge = `<span class="diff-badge ${diffClass(s.difficulty)}">${esc(si.difficultyName || '')}${si.level ? ' ' + si.level : ''}</span>`;
+            const players = (s.players || []).map(p => {
+              const rankCls = p.rank <= 3 ? ` is-${p.rank}` : '';
+              const grade = `<span class="grade-pill">${esc(p.grade || 'F')}</span>`;
+              return `
+                <div class="bpl-battle-player">
+                  <span class="bpl-rank${rankCls}">${p.rank}º</span>
+                  <span class="pname">${esc(p.name)}</span>
+                  ${grade}
+                  <span class="pnum">${formatScore(p.score)}</span>
+                  <span class="pnum pex" title="EX score">${formatScore(p.exScore)}</span>
+                </div>
+              `;
+            }).join('');
+            return `
+              <div class="bpl-battle-song-block">
+                <div class="bpl-battle-song">
+                  ${jacket}
+                  <div>
+                    <strong>${esc(si.title || ('Song ' + s.mcode))}</strong> ${badge}
+                    ${si.romaji ? `<div class="bpl-romaji">${esc(si.romaji)}</div>` : ''}
+                  </div>
+                </div>
+                <div class="bpl-battle-players">${players}</div>
+              </div>
+            `;
+          }).join('');
+
+          const styleTag = battle.playStyle
+            ? `<span class="bpl-style">${esc(battle.playStyle)}</span>`
+            : '';
+          return `
+            <div class="bpl-battle">
+              <div class="bpl-battle-head">
+                <span><span class="icon is-small"><i class="mdi mdi-door-open"></i></span> Sala: ${esc(String(battle.room || '').toUpperCase())} ${styleTag}</span>
+                <span data-ago="${battle.endedAt}">${formatAgo(battle.endedAt, now)}</span>
+              </div>
+              ${songs}
+            </div>
+          `;
+        }).join('');
+      }
+
       async function fetchRooms() {
         try {
           const res = await fetch('/api/bpl/rooms', { cache: 'no-store' });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
-          renderRooms(data.rooms || [], data.serverTime || Date.now());
+          const now = data.serverTime || Date.now();
+          const rooms = data.rooms || [];
+          const history = data.history || [];
+          const roomsSig = JSON.stringify(rooms) + '|' + rooms.map(r =>
+            (r.match && r.match.phase && (now - r.match.updatedAt) < 30000) ? 1 : 0
+          ).join('');
+          const historySig = JSON.stringify(history);
+          if (roomsSig !== lastRoomsSig) {
+            renderRooms(rooms, now);
+            lastRoomsSig = roomsSig;
+          }
+          if (historySig !== lastHistorySig) {
+            renderHistory(history, now);
+            lastHistorySig = historySig;
+          }
+          updateAgoLabels(now);
           const d = new Date();
           lastUpdate.textContent = 'Actualizado ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         } catch (err) {

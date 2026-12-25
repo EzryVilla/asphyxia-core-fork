@@ -12,6 +12,7 @@ import {
   UpdateProfile,
   FindUserByUsername,
   GET_DB,
+  getDdrDB,
   PLUGIN_PATH,
 } from '../../utils/EamuseIO';
 import { wrap, adminMiddleware, authMiddleware } from '../shared/middleware';
@@ -20,6 +21,8 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { sdvxJacketUrl, prewarmJacketCache } from '../../utils/sdvx_jacket_resolver';
+import { hasJapanese, kanaToRomaji } from '../../utils/kana_romaji';
+import { getDdrWrScores } from './leaderboard';
 import rateLimit from 'express-rate-limit';
 import { CONFIG } from '../../utils/ArgConfig';
 
@@ -34,7 +37,7 @@ let _iidxSongs: any = null;
 let _sdvxSongMap: Map<string, any> = new Map();
 let _sdvxCustomSongMap: Map<string, any> = new Map();
 let _iidxSongMap: Map<string, any> = new Map();
-let _ddrSongMap: Map<string, { title: string; artist?: string; diffLv?: number[]; basename?: string }> = new Map();
+let _ddrSongMap: Map<string, { title: string; artist?: string; diffLv?: number[]; basename?: string; yomi?: string }> = new Map();
 let _popnSongMap: Map<string, { title: string; artist?: string; genre?: string }> = new Map();
 
 /**
@@ -55,6 +58,43 @@ function findPluginFile(pluginFolder: string, subPath: string): string | null {
     if (fs.existsSync(c)) return c;
   }
   return null;
+}
+
+/**
+ * The DDR catalog lives in the mdx fork plugin, whose folder name (e.g.
+ * mdx-3.2.3-fork) differs from the legacy 'ddr@asphyxia' identifier. Scan all
+ * plugin dirs for the file, preferring mdx forks (newest version first) since
+ * their uploads are synced from the live startup.arc.
+ */
+function findDdrPluginFiles(subPath: string): string[] {
+  const roots = [
+    process.env.PLUGIN_PATH,
+    process.env.ASPHYXIA_PLUGIN_PATH,
+    PLUGIN_PATH,
+    path.resolve(process.cwd(), 'plugins'),
+    path.resolve(process.cwd(), '..', 'plugins'),
+    path.resolve(process.cwd(), '..', 'asphyxia_plugins'),
+  ].filter(Boolean) as string[];
+
+  const found: string[] = [];
+  const seen = new Set<string>();
+  for (const root of roots) {
+    if (!fs.existsSync(root)) continue;
+    for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const p = path.join(root, entry.name, subPath);
+      if (!seen.has(p) && fs.existsSync(p)) {
+        seen.add(p);
+        found.push(p);
+      }
+    }
+  }
+  found.sort((a, b) => {
+    const am = /mdx/i.test(a) ? 0 : 1;
+    const bm = /mdx/i.test(b) ? 0 : 1;
+    return am - bm || b.localeCompare(a);
+  });
+  return found;
 }
 
 function loadSongDBs(): void {
@@ -113,6 +153,7 @@ function loadSongDBs(): void {
           const block = mb[1];
           const mcodeM = block.match(/<mcode[^>]*>(\d+)<\/mcode>/);
           const titleM = block.match(/<title>([^<]*)<\/title>/);
+          const yomiM = block.match(/<title_yomi>([^<]*)<\/title_yomi>/);
           const artistM = block.match(/<artist>([^<]*)<\/artist>/);
           const diffLvM = block.match(/<diffLv[^>]*>([^<]+)<\/diffLv>/);
           const basenameM = block.match(/<basename[^>]*>([^<]*)<\/basename>/);
@@ -122,30 +163,33 @@ function loadSongDBs(): void {
           const hasValidDiff = rawDiffs.some(n => n > 0 && n < 254);
           const diffLv = hasValidDiff ? rawDiffs.map(n => (isNaN(n) || n >= 254) ? 0 : n) : undefined;
           const title = titleM ? titleM[1] : undefined;
+          const yomi = yomiM ? yomiM[1].trim() : undefined;
           const artist = artistM ? artistM[1] : undefined;
           const basename = basenameM ? basenameM[1].trim() : undefined;
 
           if (!_ddrSongMap.has(mcode)) {
-            _ddrSongMap.set(mcode, { title: title || `Song ${mcode}`, artist, diffLv, basename });
+            _ddrSongMap.set(mcode, { title: title || `Song ${mcode}`, artist, diffLv, basename, yomi });
           } else {
             const cur = _ddrSongMap.get(mcode)!;
             if (title && (!cur.title || cur.title.startsWith('Song '))) cur.title = title;
             if (artist && !cur.artist) cur.artist = artist;
             if (diffLv && !cur.diffLv) cur.diffLv = diffLv;
             if (basename && !cur.basename) cur.basename = basename;
+            if (yomi && !cur.yomi) cur.yomi = yomi;
           }
         }
       };
 
-      const limitedXml = findPluginFile('ddr@asphyxia', path.join('webui', 'uploads', 'mdb_limited.xml'));
-      if (limitedXml) parseDdrXml(limitedXml);
+      for (const limitedXml of findDdrPluginFiles(path.join('webui', 'uploads', 'mdb_limited.xml'))) {
+        parseDdrXml(limitedXml);
+      }
 
-      const titleXml = findPluginFile('ddr@asphyxia', path.join('webui', 'uploads', 'mdb_title.xml'));
-      if (titleXml) parseDdrXml(titleXml);
+      for (const titleXml of findDdrPluginFiles(path.join('webui', 'uploads', 'mdb_title.xml'))) {
+        parseDdrXml(titleXml);
+      }
 
       // Supplementary diffLv from data/world.ts if available in plugin
-      const worldFile = findPluginFile('ddr@asphyxia', path.join('data', 'world.ts'));
-      if (worldFile) {
+      for (const worldFile of findDdrPluginFiles(path.join('data', 'world.ts'))) {
         try {
           const content = fs.readFileSync(worldFile, 'utf8');
           const re = /mcode:\s*(\d+)[^}]*diffLv:\s*\[([0-9,\s]+)\]/g;
@@ -287,6 +331,14 @@ export function getDdrTitle(mid: number | string): string {
   const midStr = String(mid);
   const song = _ddrSongMap.get(midStr);
   return song?.title || `Song ${mid}`;
+}
+
+/** Romaji reading for Japanese titles (from the game's title_yomi), else null. */
+export function getDdrRomaji(mid: number | string): string | null {
+  if (mid == null) return null;
+  const song = _ddrSongMap.get(String(mid));
+  if (!song?.yomi || !hasJapanese(song.title)) return null;
+  return kanaToRomaji(song.yomi) || null;
 }
 
 /**
@@ -475,7 +527,16 @@ profileRouter.get(
         }
       }
     }
+    res.setHeader('Cache-Control', 'public, max-age=300');
     return res.status(404).send('Jacket not found');
+  })
+);
+
+// Server-record best EX per chart ("songId:style:difficulty" -> EX), no refids.
+profileRouter.get(
+  '/api/ddr/wrs',
+  wrap(async (_req, res) => {
+    res.json(await getDdrWrScores());
   })
 );
 
@@ -947,7 +1008,7 @@ profileRouter.get(
     // DDR stats
     // -----------------------------------------------------------------------
     try {
-      const ddrDB = await GET_DB('ddr@asphyxia');
+      const ddrDB = await getDdrDB();
       if (ddrDB) {
         const profileDoc = await ddrDB.findOneAsync({ collection: 'profile3', __refid: refid })
                         || await ddrDB.findOneAsync({ collection: 'profile', __refid: refid });
@@ -982,7 +1043,7 @@ profileRouter.get(
             let diffNum = Number(d) || 0;
             if (diffNum >= 5) {
               isDp = true;
-              diffNum = diffNum - 4;
+              diffNum = diffNum - 5;
             }
             // Clamp diffNum to 0-4 for CHALLENGE
             if (diffNum < 0) diffNum = 0;
@@ -1011,8 +1072,11 @@ profileRouter.get(
               const rec = ddrRecsByKey.get(f.key) || ddrRecsByKey.get(`${songId}:${diff}`) || {};
               return {
                 title: getDdrTitle(songId),
+                romaji: getDdrRomaji(songId),
                 diff: getDdrDiffName(songId, diff, st),
-                score: f.score,
+                score: rec.score ?? f.score,
+                ex: f.score,
+                flare: rec.flareForce ?? null,
                 clear: f.clear ?? rec.clearKind ?? rec.clear ?? null,
                 rank: formatDdrRank(rec.rank),
                 jacketUrl: getDdrJacketUrl(songId),
@@ -1031,8 +1095,11 @@ profileRouter.get(
             const diff = Number(s.difficulty ?? s.diff ?? 0);
             return {
               title: getDdrTitle(songId),
+              romaji: getDdrRomaji(songId),
               diff:  getDdrDiffName(songId, diff, st),
               score: s.score || 0,
+              ex: s.exScore ?? null,
+              flare: s.flareForce ?? null,
               clear: s.clearKind ?? s.clear ?? null,
               rank:  formatDdrRank(s.rank),
               jacketUrl: getDdrJacketUrl(songId),
@@ -1053,8 +1120,11 @@ profileRouter.get(
             const diff = Number(s.difficulty ?? s.diff ?? 0);
             return {
               title: getDdrTitle(songId),
+              romaji: getDdrRomaji(songId),
               diff:  getDdrDiffName(songId, diff, st),
               score: s.score || 0,
+              ex: s.exScore ?? null,
+              flare: s.flareForce ?? null,
               clear: s.clearKind ?? s.clear ?? null,
               rank:  formatDdrRank(s.rank),
               jacketUrl: getDdrJacketUrl(songId),

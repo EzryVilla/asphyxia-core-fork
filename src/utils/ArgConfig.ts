@@ -36,6 +36,13 @@ parser.addArgument(['-m', '--matching-port'], {
   metavar: 'PORT',
 });
 
+parser.addArgument(['--bpl-capture'], {
+  help: 'Capture raw BPL relay stream payloads to bpl-capture.log for protocol analysis (8 MB cap)',
+  // No defaultValue: ARGS would shadow the CONFIG_MAP default via the CONFIG proxy.
+  dest: 'bpl_capture',
+  action: 'storeTrue',
+});
+
 parser.addArgument(['--dev', '--console'], {
   help: 'Developer mode: Enable console for plugins and data management features',
   defaultValue: false,
@@ -127,6 +134,14 @@ function CoreConfig() {
     range: [0, 65535],
     default: 5700,
     desc: 'Matchmaking port (if plugin supports it)',
+  });
+
+  CONFIG_MAP['core'].set('bpl_capture', {
+    type: 'boolean',
+    // Default ON for the framing-verification release; turn off in Settings
+    // once the LibComm wire header is confirmed from a live capture.
+    default: true,
+    desc: 'Capture raw BPL relay stream payloads to bpl-capture.log (protocol analysis, 8 MB cap)',
   });
 
   CONFIG_MAP['core'].set('allow_register', {

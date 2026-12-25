@@ -1,7 +1,10 @@
 import net from 'net';
+import fs from 'fs';
+import path from 'path';
 import { CONFIG } from '../utils/ArgConfig';
 import { GetCabinetByPCBID } from '../utils/EamuseIO';
 import { Logger } from '../utils/Logger';
+import { BplMatchSniffer, BplMatchPlayer, BplMatchSong, BplMatchPhase, BplBattle } from './BplMatchSniffer';
 
 export const BPL_FRAME_MAX = 64 * 1024;
 export const BPL_IDLE_TIMEOUT_MS = 25 * 1000;
@@ -18,7 +21,45 @@ export const BplFrameType = {
   TCP_CLOSE: 0x07,
   PING: 0x08,
   PONG: 0x09,
+  STATE_REPORT: 0x0a,
 } as const;
+
+// Scene values are the ARK entry-flow enum returned by
+// arkmdxbio2.dll!arkEntryFlowGetCurrentScene, calibrated live 2026-12-24
+// (user walk-through) — NOT gamemdx TransitionSequence ids. The enum
+// collapses every in-game screen (song select, play, song/final results)
+// into 27; online in-match phases come from the sniffer instead. Unmapped
+// values (e.g. boot intermediates 11/16/18) fall back to "Pantalla #N".
+export const BPL_SCENE_LABELS: Record<number, string> = {
+  0: 'Atracción / idioma',
+  1: 'Insertar tarjeta',
+  2: 'PIN',
+  3: 'PIN',
+  10: 'PIN',
+  13: 'Comunicando',
+  22: 'Sesión iniciada',
+  23: 'Precaución',
+  27: 'En partida',
+};
+
+// ARK entry-flow value meaning "inside a game session" (calibrated live
+// 2026-12-24; song select, play and results all report this value).
+const BPL_SCENE_IN_GAME = 27;
+// Backstop for cabinets that never send scene reports: drop match state
+// after this much LibComm silence when no cabinet is in-game. Songs stay
+// silent mid-play but run <5 min, and an in-game cabinet keeps the match
+// alive regardless of silence.
+const BPL_MATCH_STALE_MS = 300000;
+// Completed battles kept for the /bpl history panel (newest first), persisted
+// to disk so they survive service restarts and deploys.
+const BPL_HISTORY_MAX = 10;
+const BPL_HISTORY_FILE = 'bpl-history.json';
+
+export interface BplPeerScene {
+  p1: number;
+  p2: number;
+  updatedAt: number;
+}
 
 export interface BplPeer {
   peerId: number;
@@ -30,16 +71,25 @@ export interface BplPeer {
   lastActivityAt: number;
   socket: net.Socket;
   lastBeacons?: Map<number, Buffer>;
+  scene?: BplPeerScene;
 }
 
 export interface BplRoomStatus {
   room: string;
+  match?: {
+    song: BplMatchSong | null;
+    phase: BplMatchPhase | null;
+    updatedAt: number;
+  };
   cabinets: Array<{
     cabName: string;
     pcbid?: string;
     room: string;
     side: number;
     connectedAt: number;
+    players?: BplMatchPlayer[];
+    scene?: BplPeerScene;
+    sceneLabel?: string;
   }>;
 }
 
@@ -86,28 +136,88 @@ export class BplRelayServer {
   private socketStates = new Map<net.Socket, SocketState>();
   private nextHostStreamId = 1;
   private reaperTimer: NodeJS.Timeout | null = null;
+  private sniffer = new BplMatchSniffer();
+  private history: BplBattle[] = [];
+  private historyPath: string;
 
   constructor(
     private cabinetLookup: CabinetLookup = GetCabinetByPCBID,
-    private idleTimeoutMs: number = BPL_IDLE_TIMEOUT_MS
-  ) {}
+    private idleTimeoutMs: number = BPL_IDLE_TIMEOUT_MS,
+    historyPath?: string
+  ) {
+    this.historyPath = historyPath || path.join(process.cwd(), BPL_HISTORY_FILE);
+    this.loadHistory();
+    this.sniffer.onBattle = battle => this.recordBattle(battle);
+  }
+
+  getHistory(): BplBattle[] {
+    return this.history;
+  }
+
+  private loadHistory(): void {
+    try {
+      if (!fs.existsSync(this.historyPath)) return;
+      const parsed = JSON.parse(fs.readFileSync(this.historyPath, 'utf8'));
+      if (Array.isArray(parsed)) {
+        this.history = parsed.filter(b => b && Array.isArray(b.songs)).slice(0, BPL_HISTORY_MAX);
+      }
+    } catch (err: any) {
+      Logger.warn(`[BPL Relay] Could not load battle history: ${err?.message || err}`);
+    }
+  }
+
+  private recordBattle(battle: BplBattle): void {
+    this.history.unshift(battle);
+    if (this.history.length > BPL_HISTORY_MAX) this.history.length = BPL_HISTORY_MAX;
+    this.persistHistory();
+  }
+
+  private persistHistory(): void {
+    try {
+      const tmp = `${this.historyPath}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(this.history));
+      fs.renameSync(tmp, this.historyPath);
+    } catch (err: any) {
+      Logger.warn(`[BPL Relay] Could not persist battle history: ${err?.message || err}`);
+    }
+  }
 
   getStatus(includePcbid: boolean = true): BplRoomStatus[] {
     return Array.from(this.rooms.entries())
       .filter(([, peers]) => peers.size > 0)
-      .map(([room, peers]) => ({
-        room,
-        cabinets: Array.from(peers).map(peer => {
-          const entry: BplRoomStatus['cabinets'][number] = {
-            cabName: peer.cabName,
-            room: peer.room,
-            side: peer.side,
-            connectedAt: peer.connectedAt,
-          };
-          if (includePcbid) entry.pcbid = peer.pcbid;
-          return entry;
-        }),
-      }))
+      .map(([room, peers]) => {
+        const existing = this.sniffer.getMatch(room);
+        if (existing && Date.now() - existing.updatedAt > BPL_MATCH_STALE_MS && !this.anyPeerInGame(peers)) {
+          this.sniffer.resetMatch(room);
+        }
+        const match = this.sniffer.getMatch(room);
+        const status: BplRoomStatus = {
+          room,
+          cabinets: Array.from(peers).map(peer => {
+            const entry: BplRoomStatus['cabinets'][number] = {
+              cabName: peer.cabName,
+              room: peer.room,
+              side: peer.side,
+              connectedAt: peer.connectedAt,
+            };
+            if (includePcbid) entry.pcbid = peer.pcbid;
+            const players = match?.playersByPeer.get(peer.peerId);
+            if (players && players.length > 0) entry.players = players;
+            if (peer.scene) {
+              entry.scene = peer.scene;
+              const primary = peer.scene.p1 >= 0 ? peer.scene.p1 : peer.scene.p2;
+              if (primary >= 0) {
+                entry.sceneLabel = BPL_SCENE_LABELS[primary] || `Pantalla #${primary}`;
+              }
+            }
+            return entry;
+          }),
+        };
+        if (match && (match.song || match.phase || match.playersByPeer.size > 0)) {
+          status.match = { song: match.song, phase: match.phase, updatedAt: match.updatedAt };
+        }
+        return status;
+      })
       .sort((a, b) => a.room.localeCompare(b.room));
   }
 
@@ -251,6 +361,9 @@ export class BplRelayServer {
         break;
       case BplFrameType.PONG:
         // Activity timestamp already updated on data arrival
+        break;
+      case BplFrameType.STATE_REPORT:
+        this.handleStateReport(peer, payload);
         break;
       default:
         Logger.warn(`[BPL Relay] Unknown frame type 0x${type.toString(16)} from ${peer.cabName}`);
@@ -488,6 +601,27 @@ export class BplRelayServer {
     }
   }
 
+  private handleStateReport(peer: BplPeer, payload: Buffer): void {
+    if (payload.length !== 8) return;
+    const p1 = payload.readInt32LE(0);
+    const p2 = payload.readInt32LE(4);
+    if (p1 < -1 || p1 > 999 || p2 < -1 || p2 > 999) return;
+    peer.scene = { p1, p2, updatedAt: Date.now() };
+    // The match is over once no cabinet in the room is in a game session;
+    // clear song/phase/players so the room returns to its clean state.
+    const roomPeers = this.rooms.get(peer.room);
+    if (roomPeers && this.sniffer.getMatch(peer.room) && !this.anyPeerInGame(roomPeers)) {
+      this.sniffer.resetMatch(peer.room);
+    }
+  }
+
+  private anyPeerInGame(peers: Set<BplPeer>): boolean {
+    for (const p of peers) {
+      if (p.scene && (p.scene.p1 === BPL_SCENE_IN_GAME || p.scene.p2 === BPL_SCENE_IN_GAME)) return true;
+    }
+    return false;
+  }
+
   private handleTcpData(peer: BplPeer, payload: Buffer): void {
     if (payload.length < 4) return;
     const streamId = payload.readUInt32BE(0);
@@ -504,6 +638,23 @@ export class BplRelayServer {
     forwarded.writeUInt32BE(destStreamId, 0);
     payload.copy(forwarded, 4, 4);
     safeWrite(target.socket, encodeBplFrame(BplFrameType.TCP_DATA, forwarded));
+
+    // Passive match-state observation; never affects forwarding.
+    try {
+      this.sniffer.observe(
+        {
+          room: peer.room,
+          streamKey: String(stream.hostStreamId),
+          dir: isOpener ? 'g2h' : 'h2g',
+          peerId: peer.peerId,
+          cabName: peer.cabName,
+          oppositePeerId: destPeerId,
+        },
+        payload.subarray(4)
+      );
+    } catch (err: any) {
+      Logger.warn(`[BPL Sniffer] observe error: ${err?.message || err}`);
+    }
   }
 
   private handleTcpClose(peer: BplPeer, payload: Buffer): void {
@@ -522,6 +673,7 @@ export class BplRelayServer {
       safeWrite(target.socket, encodeBplFrame(BplFrameType.TCP_CLOSE, closeBuf));
     }
     this.streams.delete(stream);
+    this.sniffer.closeStream(peer.room, String(stream.hostStreamId));
   }
 
   private findPeer(room: string, peerId: number): BplPeer | null {
@@ -539,7 +691,15 @@ export class BplRelayServer {
     this.peers.delete(socket);
     const roomPeers = this.rooms.get(peer.room);
     roomPeers?.delete(peer);
-    if (roomPeers?.size === 0) this.rooms.delete(peer.room);
+    if (roomPeers?.size === 0) {
+      this.rooms.delete(peer.room);
+      this.sniffer.clearRoom(peer.room);
+    } else {
+      this.sniffer.removePeer(peer.room, peer.peerId);
+      // An online match needs both cabinets; one dropping ends it, so the
+      // room must not keep showing the last song/phase as if still playing.
+      if ((roomPeers?.size ?? 0) < 2) this.sniffer.resetMatch(peer.room);
+    }
 
     for (const stream of Array.from(this.streams)) {
       if (stream.room !== peer.room) continue;
@@ -574,4 +734,8 @@ export function stopBplRelay(): Promise<void> {
 
 export function getBplRelayStatus(includePcbid: boolean = true): BplRoomStatus[] {
   return singleton.getStatus(includePcbid);
+}
+
+export function getBplHistory(): BplBattle[] {
+  return singleton.getHistory();
 }
